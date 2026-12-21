@@ -1,0 +1,17 @@
+{
+  "name": "Night Shift at Mr. Bun's",
+  "short_name": "Mr. Bun's",
+  "description": "A low-poly multiplayer VR horror game. Work the night shift at Mr. Bun's, and never be alone with him.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b0606",
+  "theme_color": "#c9241c",
+  "categories": ["games"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
