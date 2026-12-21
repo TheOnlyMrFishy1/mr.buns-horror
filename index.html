@@ -51,7 +51,7 @@ small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
     <details>
       <summary>How to play</summary>
       <ol>
-        <li>When you enter VR, stand up straight and copy Mr. Bun's T-pose. The game measures you and makes you as tall as he is.</li>
+        <li>When you enter VR, stand up straight and copy Mr. Bun's T-pose. The game measures you and makes you as tall as the customers. He's a lot bigger than you.</li>
         <li>Cook at the stations along the kitchen walls: 3 grills, 4 fryers, 2 nugget fryers, 2 pie ovens, 2 soda and 2 shake machines.</li>
         <li>Customers wait in one line at the register. Serve them in any order.</li>
         <li>Squeeze the grip to pick food up and let go to put it down. Put the front customer's whole order on the order tray by the register. Anyone can add to a half-finished order. Drop things over the trash to throw them away.</li>
@@ -65,7 +65,7 @@ small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.07<span id="ownerNote"></span></small>
+    <small>Version 1.08<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -299,7 +299,7 @@ const GLOVES={blue:{name:'Blue gloves',price:0,col:0x4a8fd8},white:{name:'White 
   pink:{name:'Pink gloves',price:20,col:0xff8ac8},gold:{name:'Gold gloves',price:80,col:0xf2b705},rainbow:{name:'Rainbow gloves',price:120,col:0xff0000,rainbow:1}};
 const rainbowMats=new Set();
 // manager wardrobe "skins": free, but only from the manager room. The fish is the owner's alone.
-const SKINS={none:{name:'Normal'},blue:{name:'All blue'},chrome:{name:'Chrome'},fish:{name:'Fish head',owner:1}};
+const SKINS={none:{name:'Normal'},blue:{name:'All blue'},chrome:{name:'Chrome ball'},fish:{name:'Fish head',owner:1}};
 const blueM=M(0x2a6ad8);
 const chromeM=new THREE.MeshMatcapMaterial({flatShading:true,matcap:ctex(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);
   const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#f4f8fc');gr.addColorStop(.28,'#8a96a2');gr.addColorStop(.48,'#2a3038');gr.addColorStop(.54,'#12151a');gr.addColorStop(.75,'#6a7682');gr.addColorStop(1,'#d4dde6');
@@ -314,7 +314,8 @@ function fishHead(g){const o=M(0xff7a1a),f=M(0xffa040),wh=M(0xffffff),k=M(0x1111
   [-1,1].forEach(s=>{const fin=box(.02,.06,.08,f,s*.135,-.05,.02,g);fin.rotation.z=s*.6;
     ico(.048,wh,s*.075,.04,-.13,g,1);ico(.026,k,s*.08,.04,-.168,g,1);ico(.01,wh,s*.07,.055,-.19,g,0);
     const ch=new THREE.Mesh(new THREE.CircleGeometry(.022,8),M(0xff9ac8));ch.position.set(s*.085,-.025,-.162);ch.rotation.y=Math.PI+s*.5;g.add(ch)});
-  const smile=new THREE.Mesh(new THREE.TorusGeometry(.028,.007,4,8,Math.PI),k);smile.rotation.z=Math.PI;smile.position.set(0,-.04,-.183);g.add(smile)}
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.028,.007,4,8,Math.PI),k);smile.rotation.z=Math.PI;smile.position.set(0,-.04,-.183);g.add(smile);
+  const lb=M(0x8fd8ff);box(.035,.035,.03,lb,0,-.16,-.1,g);[-1,1].forEach(s=>{const w=cyl(0,.045,.07,3,lb,s*.05,-.16,-.1,g);w.rotation.z=s*Math.PI/2;w.scale.z=.45})}   // light blue bow tie
 function setGlove(hand,kind){const G=GLOVES[kind]||GLOVES.blue;hand.gloveM.color.setHex(G.col);hand.gloveM.emissive.setHex(kind==='gold'?0x3a2a00:0);if(G.rainbow)rainbowMats.add(hand.gloveM);else rainbowMats.delete(hand.gloveM)}
 function makeHead(col){
   const head=new THREE.Group();const capM=M(col),cap=new THREE.Group(),cos=new THREE.Group();head.add(cap,cos);
@@ -324,9 +325,9 @@ function makeHead(col){
 }
 // lk = [name, suit color, hat, face, gloves, skin]
 function dressHead(head,lk){const{capM,cap,cos,base}=head.userData;while(cos.children.length)cos.remove(cos.children[0]);
-  const skin=SKINS[lk[5]]?lk[5]:'none',fish=skin==='fish';base.forEach(m=>m.visible=!fish);
-  capM.color.setHex(lk[1]);const hat=HATS[lk[2]]?lk[2]:'cap';cap.visible=hat==='cap'&&!fish;if(HATS[hat].make)HATS[hat].make(cos);const f=FACES[lk[3]];if(f&&f.make&&!fish)f.make(cos);
-  if(fish)fishHead(cos);skinify(head,skin)}
+  const skin=SKINS[lk[5]]?lk[5]:'none',fish=skin==='fish',ball=skin==='chrome';base.forEach(m=>m.visible=!fish&&!ball);
+  capM.color.setHex(lk[1]);const hat=HATS[lk[2]]?lk[2]:'cap';cap.visible=hat==='cap'&&!fish&&!ball;if(HATS[hat].make)HATS[hat].make(cos);const f=FACES[lk[3]];if(f&&f.make&&!fish&&!ball)f.make(cos);
+  if(fish)fishHead(cos);if(ball)ico(.15,M(0xcccccc),0,0,0,cos,2);skinify(head,skin)}
 function makeAvatar(i){
   const col=PCOL[i%PCOL.length];const head=makeHead(col);scene.add(head);
   const hands=[makeHand(-1,col),makeHand(1,col)];hands.forEach(h=>scene.add(h.g));
@@ -391,6 +392,14 @@ const sfx={ctx:null,lx:0,lz:0,rx:1,rz:0,
       giggle:()=>[720,940,680,980,640].forEach((f,i)=>T(f,.12,'triangle',.08,null,{delay:i*.11})),
       dark:()=>{T(90,.6,'sawtooth',.12);N(.1,.3,800)},
       caught:()=>{N(.8,.3,1500);T(300,.8,'sawtooth',.12,90)},
+      whisper:()=>{for(let i=0;i<16;i++)N(.05+Math.random()*.12,.2,1800+Math.random()*1800,{ft:'bandpass',q:5,delay:i*.1+Math.random()*.05,maxD:8})},
+      knock:()=>[0,.32,.64].forEach(d=>{T(95,.09,'sine',.6,70,{delay:d,maxD:14});N(.04,.35,700,{delay:d,maxD:14})}),
+      musicbox:()=>[659,587,523,587,659,659,659,0,587,587,587].forEach((f,i)=>f&&T(f*(.95+Math.random()*.03),.7,'triangle',.08,f*.93,{delay:i*.66,maxD:14})),
+      sting:()=>{N(.5,.55,5000,{ft:'highpass'});T(1661,.9,'square',.07,1400);T(1760,.9,'square',.06,1500);T(73,1.4,'sawtooth',.3,40)},
+      static:()=>N(.4,.35,5000,{ft:'bandpass',q:.4,maxD:16}),
+      laugh:()=>[0,.3,.6,.9].forEach((d,i)=>{T(120-i*8,.24,'sawtooth',.16,85,{delay:d,maxD:18});N(.2,.12,600,{delay:d,maxD:18})}),
+      breath:()=>{N(1,.16,520,{ft:'bandpass',q:1.2,maxD:6});N(1.2,.12,380,{ft:'bandpass',q:1.2,delay:1.1,maxD:6})},
+      dread:()=>{T(55,4,'sine',.2,49);T(58.5,4,'sine',.14,52);N(3,.05,200)},
       scream:()=>{N(1.5,.9,3000);T(520,1.3,'sawtooth',.35,80);T(780,1.1,'square',.12,120)}})[k]?.()},
   heart(v){this.tone(52,.16,'sine',v);this.tone(48,.16,'sine',v*.8,null,{delay:.19})},
   // continuous sounds (cooking, freezer wind) that get louder as you walk up
@@ -707,7 +716,7 @@ function buildState(){
 }
 
 // ================= local player =================
-const BUN_EYE=2.14; // Mr. Bun's eye height: every player is scaled to look him in the eye
+const NPC_EYE=1.6; // the customers' eye height: every player is scaled to match them (so Mr. Bun towers over you)
 const local={danger:0,scale:1,mode:'off',xr:false,yaw:0,pitch:0,msg:'',msgT:0,scare:0,snapHeld:false,stepT:0,heartT:0,wasHunt:false,me:null,mouse:{x:0,y:0}};
 const v1=new THREE.Vector3(),v2=new THREE.Vector3(),fwd=new THREE.Vector3(),q1=new THREE.Quaternion();
 function placeAtSpawn(){const k=net.my%16;rig.position.set(-3.5+k%8,0,-4.4+Math.floor(k/8)*1.1);rig.rotation.y=0;local.yaw=0;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
@@ -753,7 +762,7 @@ function updateCalib(dt){
     ok=Math.abs(lp.y-sh)<.28&&Math.abs(rp.y-sh)<.28&&span>Math.max(.9,head*.6);
     if(ok&&cal.hold+dt>=1.5){
       const eye=head>1.05?head:(span+.2)*.93;           // seated players: estimate from arm span
-      setBase(BUN_EYE/Math.min(2.3,Math.max(.9,eye)));calMesh.visible=false;bun.g.position.set(HOME.x,0,HOME.z);sfx.play('success');openMenu('You\'re now as tall as Mr. Bun.');return}}
+      setBase(NPC_EYE/Math.min(2.3,Math.max(.9,eye)));calMesh.visible=false;bun.g.position.set(HOME.x,0,HOME.z);sfx.play('success');openMenu('You\'re now as tall as the customers.');return}}
   cal.hold=ok?cal.hold+dt:Math.max(0,cal.hold-dt*2);drawCal();
 }
 function updateHands(dt){
@@ -808,7 +817,7 @@ function setScale(k){local.scale=k;rig.scale.setScalar(k)}
 function setBase(k){local.base=k;setScale(k)}
 function myFx(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
 function updateSize(){if(local.mode!=='game')return;const f=myFx(),t=(local.base||1)*(f.size==='giant'?1.3:f.size==='tiny'?.5:1);if(Math.abs(local.scale-t)>1e-3)setScale(t)}
-function enterPlay(){if(!local.xr)setBase(BUN_EYE/1.6);local.mode='game';menuMesh.visible=false;hudKey='';placeAtSpawn();setMyColor();if(!local.xr){$('ch').classList.remove('hide');lockMouse()}}
+function enterPlay(){if(!local.xr)setBase(NPC_EYE/1.6);local.mode='game';menuMesh.visible=false;hudKey='';placeAtSpawn();setMyColor();if(!local.xr){$('ch').classList.remove('hide');lockMouse()}}
 function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtLobby();redrawLobby();if(local.xr)$('ch').classList.add('hide');else $('ch').classList.remove('hide');status(note)}
 function clearVisuals(){for(const v of itemVis.values())scene.remove(v.g);itemVis.clear();local.grab=null;for(const v of custVis.values()){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1)}custVis.clear();for(const a of avatars.values()){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g))}avatars.clear()}
 function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();if(typeof ownHand!=='undefined')ownHand.visible=false;stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
@@ -1227,7 +1236,7 @@ function makeCustomerVis(id,order){
     const lines=items.length>2?[items.slice(0,2),items.slice(2)]:[items];lines.forEach((l,k)=>c.fillText(l.map(i=>NAMES[i]).join(' + '),w/2,lines.length>1?60+k*48:88))});
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,fog:false}));sp.scale.set(.66,.39,1);sp.position.y=2.08;g.add(sp);
   g.userData.tid='cu:'+id;scene.add(g);targets.push(g);
-  return{g,sp};
+  return{g,sp,hd};
 }
 const LOOPK={grill:'sizzle',fryer:'bubble',nug:'bubble',oven:'oven',soda:'pour',shake:'blend'};
 function stopLoops(){for(const s of ST){if(s.loop){s.loop.stop();s.loop=null}s.prevState=null}if(sfx.wind){sfx.wind.stop();sfx.wind=null}}
@@ -1254,6 +1263,7 @@ function applyState(dt){
     const ox=v.g.position.x,oz=v.g.position.z;
     v.g.position.x+=(x-v.g.position.x)*kk;v.g.position.z+=(z-v.g.position.z)*kk;
     v.sd+=Math.hypot(v.g.position.x-ox,v.g.position.z-oz);if(v.sd>.65){v.sd=0;sfx.play('cstep',v.g.position.x,v.g.position.z)}v.g.rotation.y=angLerp(v.g.rotation.y,ry,kk);
+    {let ty=0;if(local.stare>0){camera.getWorldPosition(sv3);ty=Math.max(-1.5,Math.min(1.5,wrapA(Math.atan2(sv3.x-v.g.position.x,sv3.z-v.g.position.z)-v.g.rotation.y)))}v.hd.rotation.y+=(ty-v.hd.rotation.y)*Math.min(1,dt*6)}   // when they stare, they ALL look at you
     v.g.position.y=state==='wait'?0:Math.abs(Math.sin(now*6))*.04;v.sp.visible=state!=='leave'}
   syncItems(dt,kk);
   for(const[id,v]of custVis)if(!seen.has(id)){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1);custVis.delete(id)}
@@ -1282,24 +1292,27 @@ function animBun(mode,dt){
   if(mode==='wave'){bun.arms[1].rotation.set(0,0,2.5+Math.sin(now*6)*.3);bun.arms[0].rotation.set(0,0,0)}
   else if(mode==='hunt'||run){bun.arms[0].rotation.set(-1.25+Math.sin(now*2)*.05,0,.1);bun.arms[1].rotation.set(-1.25+Math.cos(now*2)*.05,0,-.1)}
   else{bun.arms[0].rotation.set(moving?-s*.4:0,0,0);bun.arms[1].rotation.set(moving?s*.4:0,0,0)}
-  bun.head.rotation.set(run?.15:0,0,mode==='hunt'?Math.sin(now*.8)*.35:0);
+  camera.getWorldPosition(sv3);const ly=run?0:Math.max(-1.3,Math.min(1.3,wrapA(Math.atan2(sv3.x-bun.g.position.x,sv3.z-bun.g.position.z)-bun.g.rotation.y)));
+  local.bunLook=(local.bunLook||0)+(ly-(local.bunLook||0))*Math.min(1,dt*3);   // his head turns to watch you
+  bun.head.rotation.set(run?.15:0,local.bunLook,mode==='hunt'?Math.sin(now*.8)*.35:0);
 }
 function scareLocal(){
   local.scare=1.6;camera.getWorldPosition(v1);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
   bun.g.position.set(v1.x+fwd.x*.55,v1.y-2.12,v1.z+fwd.z*.55);bun.g.rotation.y=Math.atan2(-fwd.x,-fwd.z);bun.g.scale.setScalar(1.12);
-  sfx.play('scream');
+  sfx.play('scream');sfx.play('sting');hidePhantom();
 }
 function updateLocalFx(dt){
   const now=performance.now();
   if(local.scare>0){local.scare-=dt;bun.head.rotation.set((Math.random()-.5)*.25,(Math.random()-.5)*.25,(Math.random()-.5)*.25)}
   const hunt=S&&S.h&&S.ph==='play',dark=S&&S.bo;
-  for(const o of lights){let k=1;if(dark)k=0;else if(local.scare>0)k=1.4;else if(hunt)k=Math.random()<.07?.05:.55+Math.sin(now/90+o.base)*.08;
+  for(const o of lights){let k=.68;const nearBun=Math.hypot(o.l.position.x-bun.g.position.x,o.l.position.z-bun.g.position.z)<4.5;
+    if(dark||local.dark>0)k=0;else if(local.scare>0)k=1.4;else if(hunt)k=Math.random()<.07?.05:.45+Math.sin(now/90+o.base)*.08;else if(nearBun&&local.mode==='game'&&Math.random()<.15)k=.06;else if(Math.random()<.004)k=.1;
     o.l.intensity=o.base*k;if(local.scare>0)o.l.color.setHex(0xff2010);else if(S&&S.ad&&S.ad.disco)o.l.color.setHSL((now/2400+lights.indexOf(o)*.17)%1,1,.6);else o.l.color.setHex(o.col);o.f.material.emissiveIntensity=k}
-  const see=local.mode==='game'&&((S&&S.ad&&S.ad.fogOff)||myFx().nv);scene.fog.far=see?200:24;hemi.intensity=local.mode==='game'&&myFx().nv?1.6:.55;
+  const see=local.mode==='game'&&((S&&S.ad&&S.ad.fogOff)||myFx().nv);scene.fog.far=see?200:17;hemi.intensity=local.mode==='game'?(myFx().nv?1.6:.36):.5;
   for(const m of rainbowMats)m.color.setHSL((now/1500)%1,1,.55);
-  hallStrip.material.emissiveIntensity=dark?0:hunt&&Math.random()<.1?.1:1;
+  hallStrip.material.emissiveIntensity=dark||local.dark>0?0:hunt&&Math.random()<.1?.1:1;
   if(!S||local.mode!=='game'){if(sfx.wind){sfx.wind.stop();sfx.wind=null}local.danger=0;dangerM.opacity=0;return}
-  if(hunt&&!local.wasHunt)sfx.play('giggle');local.wasHunt=hunt;
+  if(hunt&&!local.wasHunt){sfx.play('giggle');sfx.play('laugh',bun.g.position.x,bun.g.position.z)}local.wasHunt=hunt;
   camera.getWorldPosition(v1);const d=Math.hypot(bun.g.position.x-v1.x,bun.g.position.z-v1.z);
   if(S.bun[3]==='run'){local.stepT-=dt;if(local.stepT<=0){local.stepT=.27;sfx.play('bstep',bun.g.position.x,bun.g.position.z)}}
   if(hunt&&!dark&&Math.random()<.012)sfx.play('flick');
@@ -1312,6 +1325,78 @@ function updateLocalFx(dt){
   const nvOn=myFx().nv,want=nvOn?0:chased?.6:alone?.32:0;local.danger+=(want-local.danger)*Math.min(1,dt*3);
   local.heartT-=dt;if((chased||alone)&&local.heartT<=0){local.heartT=chased?.42:1.05;sfx.heart(chased?.45:.2);local.beat=1}
   local.beat=Math.max(0,(local.beat||0)-dt*4);dangerM.opacity=Math.min(.85,local.danger*(1+local.beat*.35));
+}
+
+// ================= the scary stuff: things only YOU see and hear =================
+const sv3=new THREE.Vector3();
+const wrapA=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
+// a phantom Mr. Bun with red eyes and teeth, reaching for you
+const ghost=makeBun();ghost.g.visible=false;ghost.smile.visible=false;ghost.teeth.visible=true;
+const redEye=new THREE.MeshBasicMaterial({color:0xff1a00,fog:false});ghost.head.traverse(m=>{if(m.material===bunMat.pupil)m.material=redEye});
+ghost.arms.forEach((a,i)=>a.rotation.set(-1.3,0,i?-.12:.12));ghost.head.rotation.z=.4;
+// a tall shadow man with glowing white eyes
+const shade=new THREE.Group();shade.visible=false;scene.add(shade);
+{const k=new THREE.MeshBasicMaterial({color:0x000000}),e=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
+  [-.12,.12].forEach(x=>box(.13,1.05,.13,k,x,.52,0,shade));box(.46,1.05,.26,k,0,1.55,0,shade);
+  [-.31,.31].forEach(x=>box(.09,1.35,.09,k,x,1.35,0,shade));ico(.17,k,0,2.24,0,shade,1);
+  [-.06,.06].forEach(x=>ico(.022,e,x,2.27,.15,shade,0))}
+const ph={o:null,t:0,look:0,mode:''};
+function hidePhantom(){if(ph.o){ph.o.visible=false;ph.o=null}}
+function showPhantom(obj,x,z,dur,mode){hidePhantom();camera.getWorldPosition(sv3);obj.position.set(x,0,z);obj.rotation.y=Math.atan2(sv3.x-x,sv3.z-z);obj.visible=true;Object.assign(ph,{o:obj,t:dur,look:0,mode})}
+function behind(d,side=0){camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);const a=Math.atan2(fwd.x,fwd.z)+Math.PI+side;return{x:sv3.x+Math.sin(a)*d,z:sv3.z+Math.cos(a)*d}}
+function spotBehind(minD,maxD){camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);const yaw=Math.atan2(fwd.x,fwd.z);
+  for(let k=0;k<40;k++){const a=yaw+Math.PI+(Math.random()-.5)*1.8,d=minD+Math.random()*(maxD-minD),x=sv3.x+Math.sin(a)*d,z=sv3.z+Math.cos(a)*d;
+    if(x<-7.3||x>7.3||z<-21.3||z>17.3)continue;if(!walk[cellI(x,z)]||!los(sv3.x,sv3.z,x,z))continue;return{x,z}}return null}
+function lookingAt(p,cos=.93){camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);const dx=p.x-sv3.x,dz=p.z-sv3.z,d=Math.hypot(dx,dz)||1;return(dx*fwd.x+dz*fwd.z)/d>cos}
+function updatePhantom(dt){if(!ph.o)return;
+  if((ph.mode==='street')!==(local.mode==='menu')){hidePhantom();return}
+  ph.t-=dt;camera.getWorldPosition(sv3);const o=ph.o.position,d=Math.hypot(o.x-sv3.x,o.z-sv3.z);
+  if(ph.o===ghost.g)ghost.head.rotation.x=Math.sin(performance.now()/60)*.05;   // a tiny twitch
+  if(ph.mode!=='jump'&&lookingAt(o,.9)&&(ph.mode==='street'||los(sv3.x,sv3.z,o.x,o.z)))ph.look+=dt;
+  const gone=ph.t<=0||(ph.mode==='peek'&&(ph.look>.3||d<3))||(ph.mode==='street'&&(ph.look>1.3||d<9));
+  if(gone){if(ph.t>0){sfx.play('static',o.x,o.z);if(Math.random()<.4)sfx.play('sting')}hidePhantom()}}
+// writing on the walls
+const wrTex=ctex(512,220,()=>{}),wrM=plane(2.4,1.03,wrTex,0,-20,0);wrM.visible=false;
+const WSPOTS=[...[-10,-14,-18].flatMap(z=>[[-7.83,1.5,z,Math.PI/2],[7.83,1.5,z,-Math.PI/2]]),[-4.5,1.5,-21.83,0],[4.5,1.5,-21.83,0],[0,1.6,17.88,Math.PI],[5.3,1.6,17.88,Math.PI]];   // written on the dining room windows, and the back walls
+const WMSG=()=>["DON'T TURN AROUND","HE IS SMILING","YOU ARE ALONE","IT'S NOT A COSTUME","HE WAS ONE OF US","SMILE FOR HIM","I SEE YOU "+myLook()[0],"HE KNOWS YOUR NAME","GET OUT","NEVER BE ALONE","HE'S BEHIND YOU"];
+function writeWall(){camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);
+  const ok=WSPOTS.filter(([x,,z])=>{const dx=x-sv3.x,dz=z-sv3.z,d=Math.hypot(dx,dz);return d<16&&(dx*fwd.x+dz*fwd.z)/d<.2});if(!ok.length)return;
+  const[x,y,z,ry]=pick(ok),msg=pick(WMSG()),wd=msg.split(' ');let lines=[msg];if(msg.length>12){const c=Math.ceil(wd.length/2);lines=[wd.slice(0,c).join(' '),wd.slice(c).join(' ')]}
+  wrTex.draw((g,w,h)=>{g.clearRect(0,0,w,h);g.textAlign='center';g.font='bold 78px Impact, Arial Black, Arial';
+    lines.forEach((l,i)=>{const y0=lines.length>1?85+i*95:125;g.save();g.translate(w/2,y0);g.rotate((Math.random()-.5)*.08);g.fillStyle='#b0140c';g.fillText(l,0,0,w-30);g.restore();
+      const tw=Math.min(w-30,g.measureText(l).width);for(let k=0;k<9;k++){const dx=w/2-tw/2+Math.random()*tw,len=10+Math.random()*(i===lines.length-1?60:25);g.fillStyle='#9a1009';g.fillRect(dx,y0-4,3+Math.random()*3,len);g.beginPath();g.arc(dx+2.5,y0-4+len,4,0,7);g.fill()}})});
+  wrM.position.set(x,y,z);wrM.rotation.y=ry;wrM.visible=true;local.wrT=40}
+function updateWriting(dt){if(!wrM.visible)return;if(local.mode!=='game'){wrM.visible=false;return}local.wrT-=dt;if(local.wrT<=0&&!lookingAt(wrM.position,.4))wrM.visible=false}
+// the scares, picked at random. Later nights unlock more of them and they come faster; being alone makes them come faster still.
+function lightsOutJump(){local.dark=1.4;sfx.play('dark');setTimeout(()=>{if(local.mode!=='game')return;camera.getWorldPosition(v1);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+  const x=v1.x+fwd.x*1.6,z=v1.z+fwd.z*1.6;if(!walk[cellI(x,z)]||!los(v1.x,v1.z,x,z))return;showPhantom(ghost.g,x,z,.55,'jump');sfx.play('sting');sfx.play('scream')},1400)}
+const SCARES=[
+  {n:1,w:3,f:()=>{const p=behind(1.2,(Math.random()-.5)*1.2);sfx.play('whisper',p.x,p.z)}},
+  {n:1,w:2,f:()=>{const p=behind(3,(Math.random()<.5?1:-1)*1.2);sfx.play('knock',p.x,p.z)}},
+  {n:1,w:2,f:()=>{const a=behind(10),b=behind(2.5);for(let i=0;i<7;i++)setTimeout(()=>{if(local.mode==='game')sfx.play('bstep',a.x+(b.x-a.x)*i/6,a.z+(b.z-a.z)*i/6)},i*560)}},
+  {n:1,w:3,f:()=>{const p=spotBehind(5,11);if(p)showPhantom(ghost.g,p.x,p.z,9,'peek')}},
+  {n:1,w:2,f:()=>{local.glitch=2.4;sfx.play('static')}},
+  {n:2,w:2,f:()=>{const p=behind(6,(Math.random()-.5)*2);sfx.play('musicbox',p.x,p.z)}},
+  {n:2,w:2,f:()=>{local.stare=6;sfx.play('dread')}},
+  {n:2,w:3,f:()=>{const p=spotBehind(6,12);if(p)showPhantom(shade,p.x,p.z,9,'peek')}},
+  {n:2,w:3,f:writeWall},
+  {n:3,w:2,alone:1,f:lightsOutJump},
+];
+function fireScary(n,alone){const ok=SCARES.filter(s=>s.n<=n&&(!s.alone||alone));let r=Math.random()*ok.reduce((a,s)=>a+s.w,0);for(const s of ok){r-=s.w;if(r<=0){try{s.f()}catch(e){report(e)}return}}}
+function updateScary(dt){
+  local.dark=Math.max(0,(local.dark||0)-dt);local.glitch=Math.max(0,(local.glitch||0)-dt);local.stare=Math.max(0,(local.stare||0)-dt);
+  updatePhantom(dt);updateWriting(dt);
+  // the spare Mr. Bun head in storage turns to face you... but only while you're not looking at it
+  camera.getWorldPosition(sv3);{const sh=spare.head,dx=sv3.x-sh.position.x,dz=sv3.z-sh.position.z,d=Math.hypot(dx,dz);camera.getWorldDirection(fwd);
+    if(d<9&&(-dx*fwd.x-dz*fwd.z)/d<.45)sh.rotation.y=angLerp(sh.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*1.5))}
+  if(local.mode==='menu'){   // out on the street: sometimes he's standing at the far end of the road, watching
+    local.lobT=(local.lobT??25)-dt;if(local.lobT<=0&&!ph.o){local.lobT=35+Math.random()*40;if(sv3.z>-33)showPhantom(ghost.g,(Math.random()-.5)*14,-37,30,'street')}return}
+  if(local.mode!=='game'||!S||S.ph!=='play'||!local.me||local.me.out)return;
+  const n=S.n||1,alone=local.me.alone;
+  local.evT=(local.evT??12)-dt*(alone?1.8:1);
+  if(local.evT<=0){local.evT=(18+Math.random()*24)/(1+.35*(n-1));fireScary(n,alone)}
+  // when he's close and you're alone, you can hear him breathing
+  if(alone&&Math.hypot(bun.g.position.x-sv3.x,bun.g.position.z-sv3.z)<5){local.brT=(local.brT||0)-dt;if(local.brT<=0){local.brT=2.6;sfx.play('breath',bun.g.position.x,bun.g.position.z)}}
 }
 
 // ================= security monitor (office) =================
@@ -1341,9 +1426,11 @@ const END={night:['Night complete','Clock out. See you tomorrow night.'],win:['Y
 function drawHUD(){
   const show=local.mode==='game';for(const m of hudWalls)m.visible=show;if(!show)return;
   const me=local.me,ph=S?S.ph:'wait',m=local.msgT>0?local.msg:(me&&me.msg)||'';
-  const key=[ph,S?.n,S?.why,S?clockStr(S.t):'',S?.sv,me?.inv.join(),me?.out,m,S?.pl.length,local.xr,prof.patties].join('|');
+  const key=[ph,S?.n,S?.why,S?clockStr(S.t):'',S?.sv,me?.inv.join(),me?.out,m,S?.pl.length,local.xr,prof.patties,local.glitch>0?'G'+(performance.now()/90|0):''].join('|');
   if(key===hudKey)return;hudKey=key;
   hudTex.draw((g,w,h)=>{
+    if(local.glitch>0){g.fillStyle='#000';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.fillStyle='rgba(255,'+(Math.random()*60|0)+',40,'+Math.random()*.5+')';g.fillRect(0,Math.random()*h,w,Math.random()*12)}
+      g.fillStyle='#ff1a10';g.font='bold 110px Impact, Arial Black, Arial';g.textAlign='center';g.fillText(pick(['I SEE YOU','BEHIND YOU','ALONE',myLook()[0]]),w/2+(Math.random()-.5)*24,h/2+40,w-40);return}
     g.fillStyle='rgba(12,6,5,.78)';rr(g,0,0,w,h,28);g.fill();g.textAlign='center';
     if(!S||ph==='lobby'){g.fillStyle='#f2b705';g.font='bold 48px Arial';g.fillText(S?'Waiting for the host to start the shift':'Connecting to the host…',w/2,150);g.fillStyle='#bfae9c';g.font='32px Arial';g.fillText('Look around! The red Leave button is by the trash.',w/2,220);return}
     if(ph==='over'){const T=END[S.why]||END.night;g.fillStyle='#f2b705';g.font='bold 66px Arial';g.fillText((S.why==='night'?'Night '+S.n+' complete':T[0]).toUpperCase(),w/2,100,w-60);g.fillStyle='#f3e9dc';g.font='34px Arial';g.fillText(T[1]+' Orders: '+S.sv+' of '+S.q+'.',w/2,165,w-60);
@@ -1379,7 +1466,7 @@ renderer.setAnimationLoop(()=>{
   else if(net.role==='client'&&local.mode==='game'&&net.conn){net.sendT-=dt;if(net.sendT<=0){net.sendT=.07;send(net.conn,{t:'pose',...myPose()})}}
   local.msgT-=dt;
   if(S)applyState(dt);else if(local.mode!=='calib'){camera.getWorldPosition(v1);bun.g.rotation.y=Math.atan2(v1.x-bun.g.position.x,v1.z-bun.g.position.z);animBun('wave',dt)}
-  updateLocalFx(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
+  updateLocalFx(dt);updateScary(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
   }catch(e){report(e)}
   try{drawHUD()}catch(e){report(e)}
   try{renderer.render(scene,camera)}catch(e){report(e)}
