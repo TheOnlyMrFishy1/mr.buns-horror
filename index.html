@@ -48,6 +48,7 @@ small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
       <button id="vr" class="go" disabled>Checking for VR…</button>
       <button id="play">Test on this screen</button>
     </div>
+    <p id="vrNote" class="stat" style="color:var(--mus);font-weight:600"></p>
     <details>
       <summary>How to play</summary>
       <ol>
@@ -60,7 +61,7 @@ small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 0.4 · all models are low-poly shapes built in code</small>
+    <small>Version 0.4.1 · all models are low-poly shapes built in code</small>
   </div>
 </div>
 
@@ -727,11 +728,12 @@ async function startVR(){
     await renderer.xr.setSession(s);local.xr=true;$('menu').classList.add('hide');openMenu();
     s.addEventListener('end',()=>{if(net.role==='host')bcast({t:'hostleft'});resetNet();local.xr=false;local.mode='off';menuMesh.visible=false;handsToCamera();
       camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);$('menu').classList.remove('hide');$('ch').classList.add('hide')});
-  }catch(e){vrBtn.textContent='Could not start VR';vrBtn.disabled=true}
+  }catch(e){vrBtn.disabled=false;vrBtn.textContent='Enter VR';$('vrNote').textContent='VR didn\'t start. Press Enter VR again. If it keeps failing, close the tab and reopen the page.'}
 }
 vrBtn.onclick=startVR;
 // Installed as an app on Quest: opening the app icon counts as the tap that starts VR, so go straight in.
-if(window.getDigitalGoodsService&&navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)startVR()}).catch(()=>{});
+const installedApp=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches);
+if(installedApp&&window.getDigitalGoodsService&&navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)startVR()}).catch(()=>{});
 // Offline support for the installed app (ignored where service workers aren't allowed)
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
