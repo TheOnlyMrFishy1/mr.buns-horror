@@ -54,17 +54,18 @@ small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
         <li>When you enter VR, stand up straight and copy Mr. Bun's T-pose. The game measures you and makes you as tall as he is.</li>
         <li>Cook at the stations along the kitchen walls: 3 grills, 4 fryers, 2 nugget fryers, 2 pie ovens, 2 soda and 2 shake machines.</li>
         <li>Customers wait in one line at the register. Serve them in any order.</li>
-        <li>Serve a customer by pointing at them and pulling the trigger while you hold their whole order. Customers wait as long as it takes.</li>
+        <li>Squeeze the grip to pick food up and let go to put it down. Put the front customer's whole order on the order tray by the register. Anyone can add to a half-finished order. Drop things over the trash to throw them away.</li>
         <li>The grill and both fryers run out. Grab a supply box from the freezer in the back to refill them.</li>
         <li>Mr. Bun is just a friendly guy in a suit, strolling from room to room. But if he walks into a room where you're alone, he runs at you. Get out, or get to a coworker or customer. The kitchen and dining room count as one room, so customers out front keep the cooks safe. He only moves when nobody is looking at him.</li>
         <li>The security monitor in the manager's office shows where he is.</li>
         <li>Five nights. Serve 5, 10, 15, 20, then 25 orders before midnight to beat each one. Run out of time or all get caught and you replay that night.</li>
         <li>The owner's manager room is next to the nugget fryers. Only the owner and the people they let in can enter. The owner presses Y on the left controller (O on a computer) for the owner menu.</li>
+        <li>Before a shift you're outside. Walk into your house next door to set your name and suit color, or the Bun Boutique to spend patties on hats, glasses and gloves. You earn 1 patty for every food you cook. Anyone allowed in the manager room can wear the free all-blue or chrome look from its wardrobe.</li>
         <li>Done for the night? Press the red Leave button next to the trash.</li>
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.00<span id="ownerNote"></span></small>
+    <small>Version 1.07<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -76,7 +77,7 @@ import * as THREE from 'three';
 const $=i=>document.getElementById(i);
 const SHIFT=360; // real seconds; 1 s = 1 game minute (6 PM to midnight)
 const NAMES={burger:'Burger',fries:'Fries',nuggets:'Nuggets',drink:'Soda',shake:'Shake',pie:'Pie',box:'Supply box'};
-const PCOL=[0xf2b705,0x34c6d3,0xff6fa8,0x7bd35a],MAXP=4,SAFE_R=6;
+const PCOL=[0xf2b705,0x34c6d3,0xff6fa8,0x7bd35a,0xff8c2a,0x9a7bff,0xffffff,0x3a8bff,0xff4a4a,0x2ee6b0,0xd47bff,0xc9a24a,0x8aff4a,0xff5ad1,0x6ad1ff,0xb0b0b0],MAXP=8,OWNER_MAXP=16,SAFE_R=6; // 8 workers, 16 when the owner is in the shift
 
 // ================= renderer / scene =================
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -144,18 +145,22 @@ for(let z=-7.5;z>-14;z-=2){cyl(.04,.04,.9,6,steel,-.7,.45,z);cyl(.04,.04,.9,6,st
 box(.02,.04,6.6,M(0x9e1b14),-.7,.82,-10.5);box(.02,.04,6.6,M(0x9e1b14),.7,.82,-10.5);
 
 // ================= lights =================
-scene.add(new THREE.HemisphereLight(0xb8c4d0,0x2a1410,.55));
+const hemi=new THREE.HemisphereLight(0xb8c4d0,0x2a1410,.55);scene.add(hemi);
 const lights=[];
 function light(x,z,col,dist,int,y=2.8){const l=new THREE.PointLight(col,int,dist,1.3);l.position.set(x,y,z);scene.add(l);const f=box(1.2,.05,.4,new THREE.MeshLambertMaterial({color:0xffffff,emissive:col}),x,2.97,z);lights.push({l,f,base:int,col})}
 light(0,-10,0xfff1d6,14,8);light(0,-18,0xfff1d6,12,7);light(-2,-1,0xfff1d6,12,8);light(2,5,0xfff1d6,11,7);
 light(-5.3,14,0x8fc8ff,9,6,2.6);light(0,14,0xffcf8a,8,4,2.6);light(5.3,14,0xfff1d6,8,5,2.6);
-// manager room (x 8..12, z -6..0): owner only, door next to the nugget fryers
-const mgrM=M(0x3a2418);wall(8,-6,12,-6,mgrM);wall(8,0,12,0,mgrM);wall(12,-6,12,0,mgrM);
-floorPlane(4,6,10,-3,M(0x5a1418),.006);{const c=new THREE.Mesh(new THREE.PlaneGeometry(4,6),M(0x2a2624));c.rotation.x=Math.PI/2;c.position.set(10,3,-3);scene.add(c)}
+// manager room (x 8..16, z -9.6..2): owner only, door next to the nugget fryers. The mirror is in the north wall.
+const mgrM=M(0x3a2418);wall(8,-9.6,16,-9.6,mgrM);wall(8,2,10.6,2,mgrM);wall(13.4,2,16,2,mgrM);box(2.8,.3,.2,mgrM,12,2.85,2);solid(10.6,1.9,13.4,2.1,true);wall(16,-9.6,16,2,mgrM);
+floorPlane(8,11.6,12,-3.8,M(0x5a1418),.006);{const c=new THREE.Mesh(new THREE.PlaneGeometry(8,11.6),M(0x2a2624));c.rotation.x=Math.PI/2;c.position.set(12,3,-3.8);scene.add(c)}
+floorPlane(4.4,6,12.4,-3.8,M(0x8a6a1a),.009);floorPlane(4,5.6,12.4,-3.8,M(0x6a1018),.011);   // gold-trimmed rug
+// a couch along the south wall, and a plant in each corner
+box(3,.45,.8,M(0x4a1a2a),12.6,.22,-9);box(3,.55,.22,M(0x4a1a2a),12.6,.72,-9.35);[11.2,14].forEach(x=>box(.25,.3,.8,M(0x3a1220),x,.55,-9));solid(11,-9.5,14.2,-8.5,false);
+[[8.5,1.5],[15.5,1.5],[15.5,-9.1]].forEach(([x,z])=>{cyl(.2,.16,.4,7,M(0x7a4a22),x,.2,z);ico(.32,M(0x2e6a2a),x,.72,z,scene,0);solid(x-.25,z-.25,x+.25,z+.25,false)});
 solids.push({x1:7.7,x2:8.3,z1:-4.5,z2:-3.1,tall:false,nav:true});   // Mr. Bun never goes in
 const mgrDoor=box(.08,2.2,1.2,M(0x7a1410),8,1.1,-3.8);box(.1,.08,.08,M(0xf2b705),7.95,1.1,-3.35);
 plane(.9,.34,label('MANAGER','#f2b705','owner only'),7.86,2.45,-3.8,-Math.PI/2);
-light(10,-3,0xffd9a0,7,5,2.7);
+light(12,-1,0xffd9a0,9,5,2.7);light(12,-7,0xffd9a0,9,5,2.7);
 const hallStrip=box(14,.04,.15,new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x8a8070}),0,2.97,9);
 
 // ================= signs & creepy dressing =================
@@ -257,28 +262,79 @@ const bun=makeBun();
 const spare=bunHead(scene);spare.smile.visible=false;spare.head.position.set(2.3,2.2,12.2);spare.head.rotation.y=Math.atan2(-2.3,-2.2); // on a storage shelf, facing the door
 const HOME={x:-6.2,z:-20.4};
 
-// ================= hands & heads (players are just a head and two gloved hands) =================
-const gloveM=M(0x4a8fd8);
+// ================= hands & heads (players are just a head and two gloved hands) + cosmetics =================
+const hex6=c=>'#'+(c>>>0).toString(16).padStart(6,'0');
 function makeHand(side,col){
-  const g=new THREE.Group(),hg=new THREE.Group();g.add(hg);const cuffM=M(col);
+  const g=new THREE.Group(),hg=new THREE.Group();g.add(hg);const cuffM=M(col),gloveM=M(0x4a8fd8);
   hg.rotation.z=-side*Math.PI/2; // Quest grips are held handshake-style: palm faces sideways, thumb on top
   box(.085,.03,.1,gloveM,0,0,0,hg);box(.095,.045,.04,cuffM,0,0,.065,hg);
   const fingers=[-.03,-.01,.01,.03].map((x,i)=>{const p=new THREE.Group();p.position.set(x*side,0,-.05);hg.add(p);box(.018,.02,i===0||i===3?.058:.07,gloveM,0,0,i===0||i===3?-.029:-.035,p);return p});
   const thumb=new THREE.Group();thumb.position.set(-.045*side,-.004,-.012);thumb.rotation.y=.6*side;hg.add(thumb);box(.02,.02,.05,gloveM,0,0,-.025,thumb);
-  return{g,cuffM,c:0,setCurl(c){for(const f of fingers)f.rotation.x=-c*1.5;thumb.rotation.x=-c*.7}};
+  return{g,hg,cuffM,gloveM,c:0,setCurl(c){for(const f of fingers)f.rotation.x=-c*1.5;thumb.rotation.x=-c*.7}};
 }
+// --- the cosmetics catalog (prices in patties) ---
+const gold=()=>M(0xf2b705,{emissive:0x4a3300});
+const HATS={
+  cap:{name:'Work cap',price:0},
+  chef:{name:'Chef hat',price:20,make:g=>{cyl(.1,.11,.14,8,M(0xffffff),0,.2,0,g);ico(.12,M(0xffffff),0,.31,0,g,1)}},
+  party:{name:'Party hat',price:15,make:g=>{cyl(0,.1,.26,8,M(0xff5ad1),0,.26,0,g);cyl(.09,.095,.03,8,M(0x34c6d3),0,.16,0,g);ico(.03,M(0xf2b705),0,.4,0,g)}},
+  top:{name:'Top hat',price:40,make:g=>{cyl(.17,.17,.02,10,M(0x111111),0,.14,0,g);cyl(.1,.1,.22,10,M(0x111111),0,.26,0,g);cyl(.103,.103,.04,10,M(0xb3201a),0,.17,0,g)}},
+  cowboy:{name:'Cowboy hat',price:35,make:g=>{cyl(.25,.25,.02,10,M(0x7a4a22),0,.14,0,g).scale.z=.8;cyl(.1,.12,.13,8,M(0x7a4a22),0,.21,0,g);cyl(.122,.122,.03,8,M(0x3a2010),0,.16,0,g)}},
+  crown:{name:'Crown',price:100,make:g=>{const m=gold();cyl(.12,.12,.07,8,m,0,.165,0,g);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;box(.04,.07,.02,m,Math.sin(a)*.11,.23,Math.cos(a)*.11,g).rotation.y=a}ico(.025,M(0xd8261c,{emissive:0x400000}),0,.17,-.125,g)}},
+  bunny:{name:'Bunny ears',price:30,make:g=>{[-1,1].forEach(s=>{const e=box(.05,.22,.025,M(0xf4efe6),s*.06,.24,0,g);e.rotation.z=-s*.15;box(.025,.15,.005,M(0xff9ac8),s*.06,.24,-.014,g).rotation.z=-s*.15})}},
+  horns:{name:'Devil horns',price:50,make:g=>{[-1,1].forEach(s=>{const h=cyl(0,.035,.12,6,M(0xc9241c),s*.07,.19,-.02,g);h.rotation.z=-s*.35})}},
+  halo:{name:'Halo',price:60,make:g=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.11,.012,4,16),M(0xffe88a,{emissive:0xb39a2a}));t.rotation.x=Math.PI/2;t.position.y=.3;g.add(t)}},
+  bunhat:{name:'Mini Mr. Bun',price:150,make:g=>{const s=new THREE.Group();s.position.y=.13;s.scale.setScalar(.38);g.add(s);bunHead(s)}},
+};
+const FACES={
+  none:{name:'No face item',price:0},
+  sun:{name:'Sunglasses',price:25,make:g=>{box(.2,.02,.02,M(0x111111),0,.03,-.13,g);[-.05,.05].forEach(x=>box(.07,.05,.015,M(0x111111),x,.015,-.135,g))}},
+  nerd:{name:'Nerd glasses',price:20,make:g=>{[-.05,.05].forEach(x=>{box(.075,.06,.012,M(0x111111),x,.02,-.132,g);box(.05,.04,.012,M(0xe8f2f8),x,.02,-.136,g)});box(.03,.012,.012,M(0x111111),0,.03,-.133,g)}},
+  stache:{name:'Mustache',price:15,make:g=>{box(.12,.03,.02,M(0x3a2010),0,-.045,-.13,g);[-1,1].forEach(s=>box(.04,.025,.02,M(0x3a2010),s*.07,-.055,-.13,g).rotation.z=s*.4)}},
+  three:{name:'3D glasses',price:30,make:g=>{box(.2,.06,.012,M(0xf4efe6),0,.02,-.132,g);box(.06,.04,.012,M(0xd8261c),-.05,.02,-.136,g);box(.06,.04,.012,M(0x2a6ad8),.05,.02,-.136,g)}},
+  clown:{name:'Clown nose',price:10,make:g=>{ico(.035,M(0xd8261c),0,-.01,-.135,g,1)}},
+  patch:{name:'Eye patch',price:25,make:g=>{box(.06,.06,.012,M(0x111111),-.05,.02,-.132,g);box(.24,.012,.01,M(0x111111),0,.05,-.128,g).rotation.z=-.2}},
+};
+const GLOVES={blue:{name:'Blue gloves',price:0,col:0x4a8fd8},white:{name:'White gloves',price:15,col:0xf4efe6},black:{name:'Black gloves',price:20,col:0x1a1a1a},
+  pink:{name:'Pink gloves',price:20,col:0xff8ac8},gold:{name:'Gold gloves',price:80,col:0xf2b705},rainbow:{name:'Rainbow gloves',price:120,col:0xff0000,rainbow:1}};
+const rainbowMats=new Set();
+// manager wardrobe "skins": free, but only from the manager room. The fish is the owner's alone.
+const SKINS={none:{name:'Normal'},blue:{name:'All blue'},chrome:{name:'Chrome'},fish:{name:'Fish head',owner:1}};
+const blueM=M(0x2a6ad8);
+const chromeM=new THREE.MeshMatcapMaterial({flatShading:true,matcap:ctex(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#f4f8fc');gr.addColorStop(.28,'#8a96a2');gr.addColorStop(.48,'#2a3038');gr.addColorStop(.54,'#12151a');gr.addColorStop(.75,'#6a7682');gr.addColorStop(1,'#d4dde6');
+  g.fillStyle=gr;g.beginPath();g.arc(w/2,h/2,w/2,0,7);g.fill();const rg=g.createRadialGradient(w*.36,h*.3,2,w*.36,h*.3,w*.22);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fill()})});
+function skinify(root,skin){const o=skin==='blue'?blueM:skin==='chrome'?chromeM:null;root.traverse(m=>{if(!m.isMesh)return;if(!m.userData.orig)m.userData.orig=m.material;m.material=o||m.userData.orig})}
+// a cute orange fish, facing forward (-z)
+function fishHead(g){const o=M(0xff7a1a),f=M(0xffa040),wh=M(0xffffff),k=M(0x111111);
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),o);body.scale.set(.9,1,1.25);g.add(body);
+  [[-.05,.964],[.09,.877]].forEach(([z,s])=>{const st=cyl(.153*s,.153*s,.028,10,wh,0,0,z,g);st.rotation.x=Math.PI/2;st.scale.x=.9});
+  const tail=cyl(0,.1,.13,4,f,0,0,.25,g);tail.rotation.x=-Math.PI/2;tail.scale.x=.22;
+  box(.02,.08,.13,f,0,.15,.03,g).rotation.x=-.25;
+  [-1,1].forEach(s=>{const fin=box(.02,.06,.08,f,s*.135,-.05,.02,g);fin.rotation.z=s*.6;
+    ico(.048,wh,s*.075,.04,-.13,g,1);ico(.026,k,s*.08,.04,-.168,g,1);ico(.01,wh,s*.07,.055,-.19,g,0);
+    const ch=new THREE.Mesh(new THREE.CircleGeometry(.022,8),M(0xff9ac8));ch.position.set(s*.085,-.025,-.162);ch.rotation.y=Math.PI+s*.5;g.add(ch)});
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.028,.007,4,8,Math.PI),k);smile.rotation.z=Math.PI;smile.position.set(0,-.04,-.183);g.add(smile)}
+function setGlove(hand,kind){const G=GLOVES[kind]||GLOVES.blue;hand.gloveM.color.setHex(G.col);hand.gloveM.emissive.setHex(kind==='gold'?0x3a2a00:0);if(G.rainbow)rainbowMats.add(hand.gloveM);else rainbowMats.delete(hand.gloveM)}
 function makeHead(col){
-  const head=new THREE.Group();
-  box(.22,.26,.24,M(0xe0ac69),0,0,0,head);box(.26,.08,.28,M(col),0,.15,.02,head);box(.26,.03,.14,M(col),0,.12,-.18,head);
+  const head=new THREE.Group();const capM=M(col),cap=new THREE.Group(),cos=new THREE.Group();head.add(cap,cos);
+  box(.22,.26,.24,M(0xe0ac69),0,0,0,head);box(.26,.08,.28,capM,0,.15,.02,cap);box(.26,.03,.14,capM,0,.12,-.18,cap);
   box(.04,.04,.02,M(0x111111),-.05,.02,-.125,head);box(.04,.04,.02,M(0x111111),.05,.02,-.125,head);box(.08,.02,.02,M(0x7a3a2a),0,-.07,-.125,head);
-  return head;
+  head.userData={capM,cap,cos,base:head.children.filter(c=>c!==cap&&c!==cos)};return head;
 }
+// lk = [name, suit color, hat, face, gloves, skin]
+function dressHead(head,lk){const{capM,cap,cos,base}=head.userData;while(cos.children.length)cos.remove(cos.children[0]);
+  const skin=SKINS[lk[5]]?lk[5]:'none',fish=skin==='fish';base.forEach(m=>m.visible=!fish);
+  capM.color.setHex(lk[1]);const hat=HATS[lk[2]]?lk[2]:'cap';cap.visible=hat==='cap'&&!fish;if(HATS[hat].make)HATS[hat].make(cos);const f=FACES[lk[3]];if(f&&f.make&&!fish)f.make(cos);
+  if(fish)fishHead(cos);skinify(head,skin)}
 function makeAvatar(i){
-  const col=PCOL[i%4];const head=makeHead(col);scene.add(head);
+  const col=PCOL[i%PCOL.length];const head=makeHead(col);scene.add(head);
   const hands=[makeHand(-1,col),makeHand(1,col)];hands.forEach(h=>scene.add(h.g));
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:label('Worker '+(i+1),'#'+col.toString(16).padStart(6,'0')),fog:false}));tag.scale.set(.5,.19,1);scene.add(tag);
-  return{head,hands,tag};
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:label('Worker '+(i+1),hex6(col)),fog:false}));tag.scale.set(.5,.19,1);scene.add(tag);
+  return{head,hands,tag,lk:''};
 }
+function dressAvatar(a,lk){dressHead(a.head,lk);a.hands.forEach(h=>{h.cuffM.color.setHex(lk[1]);setGlove(h,lk[4]);skinify(h.hg,lk[5])});
+  if(a.tag){const old=a.tag.material.map;a.tag.material.map=label(lk[0],hex6(lk[1]));a.tag.material.needsUpdate=true;old&&old.dispose()}}
 const avatars=new Map();
 const myHands={left:makeHand(-1,PCOL[0]),right:makeHand(1,PCOL[0])};
 function handsToCamera(){
@@ -320,6 +376,7 @@ const sfx={ctx:null,lx:0,lz:0,rx:1,rz:0,
       success:()=>[523,659,784,1046].forEach((f,i)=>T(f,.25,'triangle',.12,null,{delay:i*.1})),
       punch:()=>{N(.05,.4,2000,{ft:'bandpass',q:3});T(80,.15,'sine',.4,50);N(.05,.3,1500,{ft:'bandpass',q:3,delay:.18})},
       leave:()=>{N(.05,.4,2000,{ft:'bandpass',q:3});T(80,.15,'sine',.4,50);T(392,.3,'triangle',.1,262,{delay:.2})},
+      coin:()=>{T(1568,.08,'square',.05);T(2093,.16,'square',.05,null,{delay:.07})},
       chime:()=>{T(784,1.6,'sine',.12);T(1568,1.2,'sine',.04)},
       midnight:()=>{for(let i=0;i<3;i++){T(659,1.4,'sine',.13,null,{delay:i*.9});T(1318,1,'sine',.04,null,{delay:i*.9})}[523,659,784,1046].forEach((f,i)=>T(f,.3,'triangle',.12,null,{delay:2.8+i*.1}))},
       over:()=>{T(110,1.6,'triangle',.2,55);T(165,1.4,'triangle',.08,80)},
@@ -365,7 +422,7 @@ function findPath(sx,sz,tx,tz){
   const pts=out.map(n=>({x:GX0+((n%GW)+.5)*CS,z:GZ0+(((n/GW)|0)+.5)*CS}));pts.push({x:tx,z:tz});return pts;
 }
 function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.25);for(let k=1;k<n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;if(wallG[cellI(x,z)])return false}return true}
-function blocked(x,z){if(x<-7.8||x>11.8||z<-21.8||z>17.8)return true;if(x>7.85&&z>-6&&z<0&&!mgrOK())return true;for(const s of solids)if(!s.nav&&x>s.x1-.22&&x<s.x2+.22&&z>s.z1-.22&&z<s.z2+.22)return true;return false}
+function blocked(x,z){if(local.mode==='menu')return lobbyBlocked(x,z);if(x<-7.8||x>15.8||z<-21.8||z>17.8)return true;if(x>7.85&&z>-6&&z<0&&!mgrOK())return true;for(const s of solids)if(!s.nav&&x>s.x1-.22&&x<s.x2+.22&&z>s.z1-.22&&z<s.z2+.22)return true;return false}
 
 // ================= networking (PeerJS). One player's headset runs the game ("host"), but the host is just a normal worker:
 // if they leave or crash, a randomly picked player takes over with the latest game state and everyone reconnects.
@@ -393,14 +450,16 @@ function openRoom(takeover,tries){
     conn.on('data',d=>{if(id>=0)return onHostData(id,d);if(net.peer!==peer||!d||d.t!=='hello')return;
       if(bans.includes(String(d.dev))){send(conn,{t:'banned'});setTimeout(()=>conn.close(),400);return}
       const old=d.prev!=null&&sim.players.get(+d.prev);const back=!!(old&&old.pending);   // someone reconnecting after a host change keeps their worker
-      if(!back&&[...sim.players.values()].filter(p=>!p.pending).length>=MAXP){send(conn,{t:'full'});setTimeout(()=>conn.close(),400);return}
+      const limit=sim.owner>=0||d.oc?OWNER_MAXP:MAXP,count=[...sim.players.values()].filter(p=>!p.pending).length;   // room for 16 when the owner is here (or is the one joining)
+      if(!back&&count>=limit){send(conn,{t:'full',n:limit});setTimeout(()=>conn.close(),400);return}
+      if(!back&&d.oc&&count>=MAXP)setTimeout(()=>{if(sim.owner<0&&net.conns.get(id)===conn){send(conn,{t:'full',n:MAXP});setTimeout(()=>conn.close(),400)}},8000);   // claimed to be the owner but couldn't prove it
       id=back?+d.prev:net.nextId++;net.conns.set(id,conn);if(!back)addPlayer(id);const np=sim.players.get(id);np.pending=false;np.dev=String(d.dev||'');
       np.nonce=Math.random().toString(36).slice(2)+Date.now().toString(36);send(conn,{t:'welcome',you:id,code:net.code,nonce:np.nonce});
-      if(!back){msgAll('Worker '+(id+1)+' clocked in');sfxAll('punch')}if(local.mode==='menu')drawMenu()});
-    conn.on('close',()=>{if(id<0||!net.conns.has(id))return;net.conns.delete(id);dropPlayer(id);msgAll('Worker '+(id+1)+' left');if(local.mode==='menu')drawMenu();checkAllOut()});
+      if(!back){msgAll('A new worker clocked in');sfxAll('punch')}if(local.mode==='menu')drawMenu()});
+    conn.on('close',()=>{if(id<0||!net.conns.has(id))return;net.conns.delete(id);const who=nameOf(id);dropPlayer(id);msgAll(who+' left');if(local.mode==='menu')drawMenu();checkAllOut()});
   });
 }
-function dropPlayer(id){sim.players.delete(id);sim.mgr.delete(id);sim.fx.delete(id);if(id===sim.owner){sim.owner=-1;sim.admin.bunCtl=false}}
+function dropPlayer(id){dropAllOf(id);sim.players.delete(id);sim.mgr.delete(id);sim.fx.delete(id);if(id===sim.owner){sim.owner=-1;sim.admin.bunCtl=false}}
 function joinStart(code){
   if(!window.Peer){status('Multiplayer couldn\'t load here. Use the website version.');return}
   net.role='client';net.code=code;status('Connecting to '+code+'…');
@@ -411,7 +470,7 @@ function tryJoin(code,prev,n){
   try{net.peer?.destroy()}catch(e){}
   let peer;try{peer=net.peer=new Peer({debug:0})}catch(e){status('Multiplayer isn\'t available here.');return}
   peer.on('open',()=>{if(net.peer!==peer)return;const c=peer.connect('mrbun-'+code.toLowerCase(),{serialization:'json'});net.conn=c;
-    c.on('open',()=>send(c,{t:'hello',dev:DEV,prev}));c.on('data',onClientData);
+    c.on('open',()=>send(c,{t:'hello',dev:DEV,prev,oc:!!ownerKey}));c.on('data',onClientData);
     c.on('close',()=>{if(net.conn!==c)return;hostLost()})});
   peer.on('error',e=>{if(net.peer!==peer)return;
     if(prev!=null){if(n<25)setTimeout(()=>{if(net.role==='client'&&local.mode==='game'&&net.peer===peer)tryJoin(code,prev,n+1)},2000);else leaveGame('Couldn\'t reconnect after the host left.')}
@@ -432,12 +491,15 @@ function onHostData(id,d){
   if(d.t==='pose'){for(const k of['h','hq','f','l','lq','r','rq','lc','rc'])if(d[k]!==undefined)p[k]=d[k]}
   else if(d.t==='use')handleUse(id,String(d.tid||''));
   else if(d.t==='next'){if(sim.phase==='over')simNext()}
-  else if(d.t==='owner')ownerVerify('mrbun-owner:'+p.nonce,String(d.sig||'')).then(ok=>{if(ok&&sim.players.has(id)){sim.owner=id;msgAll('The owner clocked in')}});
+  else if(d.t==='look'){p.rawLook=d.lk;const lk=cleanLook(d.lk,id);if(lk)p.look=lk}
+  else if(d.t==='grab')grabItem(id,d.id,d.hand);
+  else if(d.t==='drop')dropItem(id,d.hand==='l'?'l':'r',d.pos);
+  else if(d.t==='owner')ownerVerify('mrbun-owner:'+p.nonce,String(d.sig||'')).then(ok=>{if(ok&&sim.players.has(id)){sim.owner=id;if(p.rawLook){const lk=cleanLook(p.rawLook,id);if(lk)p.look=lk}msgAll('The owner clocked in')}});
   else if(d.t==='admin')runAdmin(id,String(d.act||''),d.arg);
 }
 let S=null;
 function onClientData(d){
-  if(d.t==='welcome'){net.heard=performance.now();net.my=d.you;if(local.mode!=='game')enterPlay();else hudMsg('Reconnected!',3);if(ownerKey&&d.nonce)ownerSign('mrbun-owner:'+d.nonce).then(sig=>send(net.conn,{t:'owner',sig})).catch(()=>{})}
+  if(d.t==='welcome'){net.heard=performance.now();net.my=d.you;setTimeout(applyMyLook,300);if(local.mode!=='game')enterPlay();else hudMsg('Reconnected!',3);if(ownerKey&&d.nonce)ownerSign('mrbun-owner:'+d.nonce).then(sig=>send(net.conn,{t:'owner',sig})).catch(()=>{})}
   else if(d.t==='state'){S=d.s;net.heard=performance.now()}
   else if(d.t==='sfx')sfx.play(d.k,d.x,d.z);
   else if(d.t==='scare'){if(d.id===net.my)scareLocal()}
@@ -447,7 +509,8 @@ function onClientData(d){
   else if(d.t==='kicked')leaveGame('The manager sent you home.');
   else if(d.t==='banned')leaveGame('You are banned from this shift.');
   else if(d.t==='tp')teleportMe(+d.x||0,+d.z||0);
-  else if(d.t==='full')status('That shift is full (4 workers).');
+  else if(d.t==='coin')addPatties(Math.max(0,Math.min(1000,+d.n||0)));
+  else if(d.t==='full'){const m='That shift is full ('+(d.n||8)+' workers).';if(local.mode==='game')leaveGame(m);else{net.conn=null;net.role='none';status(m)}}
 }
 function sfxAll(k,x,z){sfx.play(k,x,z);bcast({t:'sfx',k,x,z})}
 function sfxTo(p,k){if(p.id===net.my)sfx.play(k);else send(net.conns.get(p.id),{t:'sfx',k})}
@@ -455,29 +518,30 @@ function sfxTo(p,k){if(p.id===net.my)sfx.play(k);else send(net.conns.get(p.id),{
 function adoptState(s0,oldHost){
   const A=s0.ad||{};
   Object.assign(sim,{phase:s0.ph,why:s0.why||'',night:s0.n||1,t:s0.t||0,served:s0.sv||0,hunting:false,blackout:0,spawnT:3});
-  Object.assign(sim.admin,{bunCtl:!!A.bunCtl&&s0.ow!==oldHost,scary:!!A.scary,freeze:!!A.freeze,mood:A.mood||'normal',lights:!!A.lights});
+  Object.assign(sim.admin,A,{bunCtl:!!A.bunCtl&&s0.ow!==oldHost,scary:!!A.scary,freeze:!!A.freeze,mood:A.mood||'normal',lights:!!A.lights});
   sim.owner=s0.ow===oldHost?-1:(s0.ow??-1);if(ownerKey)sim.owner=net.my;
   sim.mgr=new Set((s0.ma||[]).filter(i=>i!==oldHost));
-  sim.fx=new Map((s0.fx||[]).filter(f=>f[0]!==oldHost).map(([i,inv,speed,freeze,size])=>[i,{inv:!!inv,speed:!!speed,freeze:!!freeze,size:size||'normal'}]));
+  sim.fx=new Map((s0.fx||[]).filter(f=>f[0]!==oldHost).map(([i,inv,speed,freeze,size,noclip,reach,nv])=>[i,{inv:!!inv,speed:!!speed,freeze:!!freeze,size:size||'normal',noclip:!!noclip,reach:!!reach,nv:!!nv}]));
   for(const d of s0.bl||[])if(!bans.includes(d))bans.push(d);saveBans();
+  sim.items=(s0.it||[]).map(([id,kind,x,y,z,held,hand,b])=>({id,kind,x,y,z,held:held===oldHost?-1:held,hand:held===oldHost?'':hand,st:-1,t:0,b}));sim.iid=Math.max(0,...sim.items.map(i=>i.id))+1;
   sim.customers=s0.cu.map(([id,x,z,ry,order,state])=>({id,x,z,ry,order:order.split(','),state}));sim.cid=Math.max(0,...sim.customers.map(c=>c.id))+1;
   sim.st=s0.st.map(([state,t,stock],i)=>({state,t,stock:ST[i].stock===undefined?undefined:stock}));
   const[bx,bz,bry]=s0.bun;Object.assign(sim.bun,{x:bx,z:bz,ry:bry,mode:'idle',path:[],pathT:0,cool:2,wait:2,chase:0,windup:0,target:-1});
   sim.players.clear();
-  for(const p of s0.pl){if(p.i===oldHost)continue;addPlayer(p.i);Object.assign(sim.players.get(p.i),{h:p.h,hq:p.hq,l:p.l,lq:p.lq,r:p.r,rq:p.rq,lc:p.lc,rc:p.rc,inv:p.inv?p.inv.split(','):[],out:!!p.out,pending:p.i!==net.my,pendT:0})}
+  for(const p of s0.pl){if(p.i===oldHost)continue;addPlayer(p.i);Object.assign(sim.players.get(p.i),{look:p.lk||null,h:p.h,hq:p.hq,l:p.l,lq:p.lq,r:p.r,rq:p.rq,lc:p.lc,rc:p.rc,inv:p.inv?p.inv.split(','):[],out:!!p.out,pending:p.i!==net.my,pendT:0})}
   net.nextId=Math.max(0,...s0.pl.map(p=>p.i))+1;sim.next=-1;
-  msgAll('The host left. Worker '+(net.my+1)+' is hosting now.',5);
+  msgAll('The host left. '+nameOf(net.my)+' is hosting now.',5);
 }
 
 // ================= simulation (runs on the host only) =================
-const sim={fx:new Map(),next:-1,owner:-1,admin:{inv:false,speed:false,bunCtl:false,scary:false,freeze:false,mood:'normal',lights:false},mgr:new Set(),night:1,phase:'lobby',why:'',t:0,served:0,blackout:0,hunting:false,players:new Map(),customers:[],cid:1,
+const sim={items:[],iid:1,fx:new Map(),next:-1,owner:-1,admin:{inv:false,speed:false,bunCtl:false,scary:false,freeze:false,mood:'normal',lights:false},mgr:new Set(),night:1,phase:'lobby',why:'',t:0,served:0,blackout:0,hunting:false,players:new Map(),customers:[],cid:1,
   st:ST.map(s=>({state:'idle',t:0,stock:s.stock})),bun:{x:HOME.x,z:HOME.z,ry:0,mode:'idle',path:[],pathT:0,cool:0,wait:2,chase:0,windup:0,target:-1},wave:null};
 function addPlayer(id){if(id===net.my&&ownerKey)sim.owner=id;sim.players.set(id,{id,h:[0,1.6,0],hq:[0,0,0,1],f:[0,0,-1],l:[0,1,0],lq:[0,0,0,1],r:[0,1,0],rq:[0,0,0,1],lc:0,rc:0,inv:[],out:false,alone:false,aloneT:0,msg:'',msgT:0})}
 function msgTo(p,s,d=3.5){p.msg=s;p.msgT=d}
 function msgAll(s,d=3.5){for(const p of sim.players.values())msgTo(p,s,d)}
 function nope(p,s){msgTo(p,s);sfxTo(p,'nope')}
 function simReset(){
-  sim.customers=[];sim.st.forEach((s,i)=>{s.state='idle';s.t=0;s.stock=ST[i].stock});
+  sim.customers=[];sim.items=[];sim.iid=1;sim.st.forEach((s,i)=>{s.state='idle';s.t=0;s.stock=ST[i].stock});
   Object.assign(sim,{phase:'play',why:'',t:0,served:0,blackout:0,hunting:false,spawnT:1.5});
   Object.assign(sim.bun,{x:HOME.x,z:HOME.z,ry:0,mode:'idle',path:[],pathT:0,cool:0,wait:4,chase:0,windup:0,target:-1});
   for(const p of sim.players.values())Object.assign(p,{inv:[],out:false,alone:false,aloneT:0});
@@ -496,7 +560,7 @@ function saveUnlocked(){try{localStorage.setItem('mrbun-night',unlocked)}catch(e
 function spawnCustomer(){
   if(sim.customers.filter(c=>c.state!=='leave').length>=7)return false;
   const all=['burger','fries','nuggets','drink','shake','pie'];
-  const n=Math.random()<.35?1:Math.random()<.75?2:3;const order=[];while(order.length<n){const it=pick(all);if(!order.includes(it))order.push(it)}
+  const n=sim.admin.easy?1:Math.random()<.35?1:Math.random()<.75?2:3;const order=[];while(order.length<n){const it=pick(all);if(!order.includes(it))order.push(it)}
   sim.customers.push({id:sim.cid++,x:0,z:-21.6,ry:0,order,state:'enter'});
   sfxAll('bell');return true;
 }
@@ -509,26 +573,66 @@ function simCustomers(dt){
   sim.customers=sim.customers.filter(c=>!c.gone);
 }
 // customers arrive steadily; later nights need more orders, so they come faster
-function simWaves(dt){if(!sim.customers.some(c=>c.state!=='leave'))sim.spawnT=Math.min(sim.spawnT,1.5+Math.random()*2); // an empty restaurant never stays empty for long
+function simWaves(dt){if(sim.admin.noCust)return;if(sim.admin.rush)sim.spawnT=Math.min(sim.spawnT,2);if(!sim.customers.some(c=>c.state!=='leave'))sim.spawnT=Math.min(sim.spawnT,1.5+Math.random()*2); // an empty restaurant never stays empty for long
   sim.spawnT-=dt;if(sim.spawnT<=0){spawnCustomer();const base=Math.min(30,Math.max(8,SHIFT/(QUOTA[sim.night-1]*1.8)));sim.spawnT=base*(.6+Math.random()*.8)}}
-function simStations(dt){sim.st.forEach((s,i)=>{const d=ST[i];
-  if(s.state==='cook'){s.t+=dt;if(s.t>=d.cook){s.state='done';s.t=0;sfxAll('ding',d.x,d.z)}}
-  else if(s.state==='done'){s.t+=dt;if(s.t>=d.burn){s.state='burnt';sfxAll('burnt',d.x,d.z)}}})}
+// ================= real items you pick up and put down (the host keeps track of every one) =================
+const TRAY={x:-1,z:-6,y:1.08};   // the order tray on the counter, next to the register
+const SURF=[{x1:-8,z1:-6.3,x2:4,z2:-5.7,top:1.06},{x1:4.2,z1:16.45,x2:6.4,z2:17.4,top:.8},{x1:-5.2,z1:16.3,x2:-3.6,z2:17.2,top:1}];
+ST.forEach(s=>SURF.push(s.rot?{x1:s.x-.4,z1:s.z-.6,x2:s.x+.4,z2:s.z+.6,top:.93}:{x1:s.x-.6,z1:s.z-.4,x2:s.x+.6,z2:s.z+.4,top:.93}));
+[-9.5,-13,-16.5].forEach(z=>[-5.6,5.6].forEach(x=>SURF.push({x1:x-.5,z1:z-.5,x2:x+.5,z2:z+.5,top:.78})));
+function surfaceY(x,z,y){let best=.03;for(const s of SURF)if(x>s.x1&&x<s.x2&&z>s.z1&&z<s.z2&&y>s.top-.3&&s.top>best)best=s.top;return best}
+function stTop(i){const s=ST[i];return{x:s.x-.25*Math.sin(s.rot),y:.93,z:s.z-.25*Math.cos(s.rot)}}
+function spawnItem(kind,x,y,z,o={}){const it={id:sim.iid++,kind,x,y,z,held:-1,hand:'',st:-1,t:0,b:0,...o};sim.items.push(it);
+  if(sim.items.length>90){const k=sim.items.findIndex(i=>i.held<0&&i.st<0);if(k>=0)sim.items.splice(k,1)}return it}
+function removeItem(it){const k=sim.items.indexOf(it);if(k>=0)sim.items.splice(k,1)}
+function payTo(pid,n){if(pid===net.my)addPatties(n);else if(pid!=null)send(net.conns.get(pid),{t:'coin',n})}
+function giveCoin(pid){payTo(pid,sim.admin.dblPay?2:1)}   // 1 patty for every food you cook
+const onStation=i=>sim.items.find(it=>it.st===i&&it.held<0);
+function grabItem(pid,id,hand){
+  const p=sim.players.get(pid);if(!p||p.out||sim.phase!=='play')return;hand=hand==='l'?'l':'r';
+  if(sim.items.some(it=>it.held===pid&&it.hand===hand))return;
+  if(id==='crate'){spawnItem('box',p.h[0],1,p.h[2],{held:pid,hand});return sfxTo(p,'box')}
+  const it=sim.items.find(it=>it.id===+id);if(!it||it.held>=0)return;
+  const hp=hand==='l'?p.l:p.r;if(Math.hypot(hp[0]-it.x,hp[1]-it.y,hp[2]-it.z)>1.4&&Math.hypot(p.h[0]-it.x,p.h[2]-it.z)>3.4)return;   // generous, for lag and for clicking on a screen
+  it.held=pid;it.hand=hand;it.st=-1;sfxTo(p,'grab');
+}
+function dropItem(pid,hand,pos){
+  const p=sim.players.get(pid),it=sim.items.find(it=>it.held===pid&&it.hand===hand);if(!it)return;
+  let[x,y,z]=(Array.isArray(pos)?pos:[]).map(Number);if(!isFinite(x+y+z)&&p)[x,y,z]=hand==='l'?p.l:p.r;
+  it.held=-1;it.hand='';
+  if(Math.hypot(x-1.6,z-7.5)<.6&&y<1.7){removeItem(it);sfxAll('trash',x,z);return}                       // into the trash
+  if(it.kind==='box')for(let i=0;i<ST.length;i++){const d=ST[i];                                             // supply box onto a grill or fryer
+    if(d.stock!==undefined&&Math.hypot(x-d.x,z-d.z)<.9&&sim.st[i].stock<6){sim.st[i].stock=6;removeItem(it);sfxAll('restock',d.x,d.z);if(p)msgTo(p,d.name+' restocked');return}}
+  it.x=x;it.z=z;it.y=surfaceY(x,z,y);it.st=-1;
+  for(let i=0;i<ST.length;i++){const t=stTop(i);if(it.y>.8&&Math.hypot(x-t.x,z-t.z)<.45){it.st=i;break}}   // set back on a station: it can burn again
+  sfxAll(it.y>.5?'knob':'bump',x,z);
+}
+function dropAllOf(pid){for(const it of sim.items)if(it.held===pid){const p=sim.players.get(pid),hp=p?(it.hand==='l'?p.l:p.r):[it.x,0,it.z];it.held=-1;it.hand='';it.x=hp[0];it.z=hp[2];it.y=surfaceY(it.x,it.z,hp[1]);it.st=-1}}
+// the front customer takes their order once everything they asked for is on the tray (anyone can add to it)
+function checkTray(){
+  const front=sim.customers.find(c=>c.state!=='leave');if(!front||front.state!=='wait')return;
+  const on=sim.items.filter(it=>it.held<0&&!it.b&&Math.abs(it.x-TRAY.x)<.6&&Math.abs(it.z-TRAY.z)<.42&&it.y>.9),use=[];
+  for(const want of front.order){const it=on.find(i=>i.kind===want&&!use.includes(i));if(!it)return;use.push(it)}
+  for(const it of use)removeItem(it);
+  front.state='leave';sim.served++;const q=QUOTA[sim.night-1];msgAll(sim.served<q?'Order served! '+(q-sim.served)+' to go':'Order served!');sfxAll('serve',front.x,front.z);
+  if(sim.served>=q)setTimeout(()=>simEnd(sim.night>=5?'win':'night'),1200);
+}
+function simStations(dt){
+  sim.st.forEach((s,i)=>{const d=ST[i];
+    if(s.state==='cook'){s.t+=dt*(sim.admin.fastCook?3.3:1);if(s.t>=d.cook){s.state='idle';s.t=0;const t=stTop(i);spawnItem(d.item,t.x,t.y,t.z,{st:i});sfxAll('ding',d.x,d.z);giveCoin(s.by)}}});
+  if(!sim.admin.noBurn)for(const it of sim.items)if(it.st>=0&&it.held<0&&!it.b){const d=ST[it.st];it.t+=dt;if(it.t>=d.burn-d.cook){it.b=1;sfxAll('burnt',d.x,d.z)}}
+  checkTray();
+}
 function handleUse(pid,tid){
   const p=sim.players.get(pid);if(!p||p.out||sim.phase!=='play')return;
-  if(tid==='trash'){if(!p.inv.length)return nope(p,'Nothing to throw away');p.inv=[];msgTo(p,'Hands emptied');return sfxTo(p,'trash')}
-  if(tid==='crate'){if(p.inv.length>=3)return nope(p,'Your hands are full');p.inv.push('box');msgTo(p,'Got a supply box. Take it to the grill or a fryer.');return sfxTo(p,'box')}
+  if(tid==='trash')return msgTo(p,'Let go of something over the trash to throw it away.');
+  if(tid==='crate')return grabItem(pid,'crate','r');
   if(tid.startsWith('st:')){const i=+tid.slice(3),s=sim.st[i],d=ST[i];if(!s)return;
-    if(d.stock!==undefined&&p.inv.includes('box')&&s.stock<6&&s.state==='idle'){p.inv.splice(p.inv.indexOf('box'),1);s.stock=6;msgTo(p,d.name+' restocked');return sfxTo(p,'restock')}
-    if(s.state==='idle'){if(d.stock!==undefined&&s.stock<=0)return nope(p,d.name+' is out. Get a supply box from the freezer.');
-      if(d.stock!==undefined)s.stock--;s.state='cook';s.t=0;msgTo(p,d.name+' started');return}
     if(s.state==='cook')return nope(p,'Not ready yet…');
-    if(s.state==='done'){if(p.inv.length>=3)return nope(p,'Your hands are full');p.inv.push(d.item);s.state='idle';s.t=0;return sfxTo(p,'grab')}
-    if(s.state==='burnt'){s.state='idle';s.t=0;msgTo(p,'Burnt! You scraped it off.');return sfxTo(p,'trash')}}
-  if(tid.startsWith('cu:')){const c=sim.customers.find(c=>c.id===+tid.slice(3));if(!c||c.state!=='wait')return;
-    const inv=[...p.inv];for(const it of c.order){const k=inv.indexOf(it);if(k<0)return nope(p,'They want: '+c.order.map(i=>NAMES[i]).join(' + '));inv.splice(k,1)}
-    p.inv=inv;sim.served++;c.state='leave';const q=QUOTA[sim.night-1];msgTo(p,sim.served<q?'Order served! '+(q-sim.served)+' to go':'Order served!');sfxAll('serve',c.x,c.z);
-    if(sim.served>=q)setTimeout(()=>simEnd(sim.night>=5?'win':'night'),1200)}
+    if(onStation(i))return nope(p,'Take the food off first.');
+    if(d.stock!==undefined&&s.stock<=0&&!sim.admin.infStock)return nope(p,d.name+' is out. Bring a supply box from the freezer.');
+    if(d.stock!==undefined&&!sim.admin.infStock)s.stock--;s.state='cook';s.t=0;s.by=pid;msgTo(p,d.name+' started');return}
+  if(tid.startsWith('cu:'))return msgTo(p,'Put their order on the tray next to the register.');
 }
 function seenByAnyone(){
   const b=sim.bun;for(const p of sim.players.values()){if(p.out)continue;
@@ -554,7 +658,8 @@ function simBun(dt){
   if(A.freeze){b.mode='idle';sim.hunting=false;b.target=-1;return}
   if(b.cool>0){b.cool-=dt;b.mode='hunt';return}
   b.pathT-=dt;
-  const canHunt=p=>!(sim.fx.get(p.id)||{}).inv&&A.mood!=='peaceful';
+  const canHunt=p=>!(sim.fx.get(p.id)||{}).inv&&!A.allInv&&!A.pet&&A.mood!=='peaceful';
+  const bs={slow:.5,normal:1,fast:1.6}[A.bunSpd||'normal'];
   // who is he chasing? Only someone who is alone AND in the same room as him (rage mood: anyone alone, anywhere)
   let tgt=null;const cur=b.target>=0?sim.players.get(b.target):null;
   if(cur&&!cur.out&&cur.alone&&canHunt(cur)){if(A.mood==='rage'||roomOf(cur.h[0],cur.h[2])===br)b.chase=2.5;else b.chase-=dt;if(b.chase>0)tgt=cur}
@@ -565,12 +670,14 @@ function simBun(dt){
     const dist=Math.hypot(tgt.h[0]-b.x,tgt.h[2]-b.z);b.ry=Math.atan2(tgt.h[0]-b.x,tgt.h[2]-b.z);
     if(b.windup>0){b.windup-=dt;b.mode='hunt';return}                 // a split-second stare… then he runs
     if(b.pathT<=0||!b.path.length){b.path=findPath(b.x,b.z,tgt.h[0],tgt.h[2]);b.pathT=.3}
-    b.mode=followPath(2.1+sim.night*.15+sim.t/60*.05,dt)?'run':'hunt';
+    b.mode=followPath((2.1+sim.night*.15+sim.t/60*.05)*bs,dt)?'run':'hunt';
     if(dist<.9)catchPlayer(tgt);
     return;
   }
   // friendly: stroll from room to room, pause, wave at whoever is looking
-  if(b.path.length){b.mode=followPath(1.1,dt)?'walk':'idle';if(!b.path.length)b.wait=2+Math.random()*4;return}
+  if(A.pet){const o=sim.players.get(sim.owner);if(o){const d=Math.hypot(o.h[0]-b.x,o.h[2]-b.z);   // pet mode: trots after the owner like a puppy
+      if(d>1.8){if(b.pathT<=0||!b.path.length){b.path=findPath(b.x,b.z,o.h[0],o.h[2]);b.pathT=.4}b.mode=followPath(1.6*bs,dt)?'walk':'idle'}else{b.path=[];b.ry=Math.atan2(o.h[0]-b.x,o.h[2]-b.z);b.mode='wave'}return}}
+  if(b.path.length){b.mode=followPath(1.1*bs,dt)?'walk':'idle';if(!b.path.length)b.wait=2+Math.random()*4;return}
   if(b.wait>0){b.wait-=dt;let near=null,nd=6;for(const p of active){const d=Math.hypot(p.h[0]-b.x,p.h[2]-b.z);if(d<nd){nd=d;near=p}}
     if(near){b.ry=Math.atan2(near.h[0]-b.x,near.h[2]-b.z);b.mode=seenByAnyone()?'wave':'idle'}else b.mode='idle';return}
   const lonely=active.filter(p=>p.alone&&roomOf(p.h[0],p.h[2])!=='manager').map(p=>roomOf(p.h[0],p.h[2]));
@@ -582,39 +689,42 @@ function simStep(dt){
   for(const p of [...sim.players.values()])if(p.pending&&(p.pendT+=dt)>30)dropPlayer(p.id);   // didn't come back after a host change
   const nx=sim.players.get(sim.next);if(!nx||nx.pending||sim.next===net.my){const c=[...sim.players.values()].filter(p=>p.id!==net.my&&!p.pending).map(p=>p.id);sim.next=c.length?pick(c):-1}   // who takes over if the host leaves
   for(const p of sim.players.values())p.msgT-=dt;
+  if(sim.admin.pattyRain){sim.rainT=(sim.rainT||0)+dt;if(sim.rainT>=10){sim.rainT=0;for(const q of sim.players.values())payTo(q.id,5);}}   // patty rain: 5 for everyone every 10 s
   if(sim.phase!=='play'){simCustomers(dt);return}
-  sim.t+=dt;if(sim.t>=SHIFT){simEnd('fired');return}
+  if(!sim.admin.clockStop)sim.t+=dt;if(sim.t>=SHIFT){simEnd('fired');return}
   simWaves(dt);simCustomers(dt);simStations(dt);simBun(dt);
 }
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function buildState(){
   const b=sim.bun;
   const A=sim.admin;
-  return{hid:net.my,nx:sim.next,bl:bans,fx:[...sim.fx].map(([i,f])=>[i,f.inv?1:0,f.speed?1:0,f.freeze?1:0,f.size||'normal']),ow:sim.owner,ad:{inv:A.inv,speed:A.speed,bunCtl:A.bunCtl,scary:A.scary,freeze:A.freeze,mood:A.mood,lights:A.lights},bn:bans.length,bc:A.bunCtl?1:0,ma:[...sim.mgr],n:sim.night,q:QUOTA[sim.night-1],ph:sim.phase,why:sim.why,t:r2(sim.t),sv:sim.served,h:sim.hunting,bo:sim.blackout>0||sim.admin.lights,
-    bun:[r2(b.x),r2(b.z),r2(b.ry),b.mode],
-    st:sim.st.map(s=>[s.state,r2(s.t),s.stock]),
+  return{hid:net.my,nx:sim.next,bl:bans,fx:[...sim.fx].map(([i,f])=>[i,f.inv?1:0,f.speed?1:0,f.freeze?1:0,f.size||'normal',f.noclip?1:0,f.reach?1:0,f.nv?1:0]),ow:sim.owner,ad:{...A},bn:bans.length,bc:A.bunCtl?1:0,ma:[...sim.mgr],n:sim.night,q:QUOTA[sim.night-1],ph:sim.phase,why:sim.why,t:r2(sim.t),sv:sim.served,h:sim.hunting,bo:sim.blackout>0||sim.admin.lights,
+    bun:[r2(b.x),r2(b.z),r2(b.ry),b.mode,sim.hunting?b.target:-1],
+    st:sim.st.map((s,i)=>{const o=onStation(i);return[s.state,r2(s.t),s.stock,o?(o.b?2:1):0]}),
+    it:sim.items.map(it=>[it.id,it.kind,r2(it.x),r2(it.y),r2(it.z),it.held,it.hand,it.b]),
     cu:sim.customers.map(c=>[c.id,r2(c.x),r2(c.z),r2(c.ry),c.order.join(','),c.state]),
-    pl:[...sim.players.values()].map(p=>({i:p.id,h:p.h,hq:p.hq,l:p.l,lq:p.lq,r:p.r,rq:p.rq,lc:p.lc,rc:p.rc,inv:p.inv.join(','),out:p.out?1:0,bun:p.id===sim.owner&&sim.admin.bunCtl?1:0,al:p.alone?1:0,m:p.msgT>0?p.msg:''}))};
+    pl:[...sim.players.values()].map(p=>({i:p.id,h:p.h,hq:p.hq,l:p.l,lq:p.lq,r:p.r,rq:p.rq,lc:p.lc,rc:p.rc,lk:p.look||null,inv:p.inv.join(','),out:p.out?1:0,bun:p.id===sim.owner&&sim.admin.bunCtl?1:0,al:p.alone?1:0,m:p.msgT>0?p.msg:''}))};
 }
 
 // ================= local player =================
 const BUN_EYE=2.14; // Mr. Bun's eye height: every player is scaled to look him in the eye
-const local={scale:1,mode:'off',xr:false,yaw:0,pitch:0,msg:'',msgT:0,scare:0,snapHeld:false,stepT:0,heartT:0,wasHunt:false,me:null,mouse:{x:0,y:0}};
+const local={danger:0,scale:1,mode:'off',xr:false,yaw:0,pitch:0,msg:'',msgT:0,scare:0,snapHeld:false,stepT:0,heartT:0,wasHunt:false,me:null,mouse:{x:0,y:0}};
 const v1=new THREE.Vector3(),v2=new THREE.Vector3(),fwd=new THREE.Vector3(),q1=new THREE.Quaternion();
-function placeAtSpawn(){const k=net.my%4;rig.position.set(-1.5+k,0,-4.4);rig.rotation.y=0;local.yaw=0;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
-function setMyColor(){for(const h of Object.values(myHands))h.cuffM.color.setHex(PCOL[net.my%4])}
-function move(dx,dz){camera.getWorldPosition(v1);const okX=!blocked(v1.x+dx,v1.z);if(okX)rig.position.x+=dx;const okZ=!blocked(v1.x+(okX?dx:0),v1.z+dz);if(okZ)rig.position.z+=dz;
+function placeAtSpawn(){const k=net.my%16;rig.position.set(-3.5+k%8,0,-4.4+Math.floor(k/8)*1.1);rig.rotation.y=0;local.yaw=0;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
+function setMyColor(){applyMyLook()}
+function move(dx,dz){if(myFx().noclip){camera.getWorldPosition(v1);const nx=v1.x+dx,nz=v1.z+dz,inB=(x,z)=>x>-7.8&&z>-21.8&&z<17.8&&(x<7.9||(x<15.8&&z>-9.4&&z<1.8));if(inB(nx,v1.z))rig.position.x+=dx;if(inB(v1.x+(inB(nx,v1.z)?dx:0),nz))rig.position.z+=dz;return}   // walk through walls
+  camera.getWorldPosition(v1);const okX=!blocked(v1.x+dx,v1.z);if(okX)rig.position.x+=dx;const okZ=!blocked(v1.x+(okX?dx:0),v1.z+dz);if(okZ)rig.position.z+=dz;
   if((!okX&&Math.abs(dx)>1e-4)||(!okZ&&Math.abs(dz)>1e-4)){const n=performance.now();if(n-(local.bumpAt||0)>600){local.bumpAt=n;sfx.play('bump')}}}
 function snap(a){sfx.play('whoosh');camera.getWorldPosition(v1);rig.rotation.y+=a;rig.updateMatrixWorld(true);camera.getWorldPosition(v2);rig.position.x+=v1.x-v2.x;rig.position.z+=v1.z-v2.z}
 function updateMovement(dt){
-  if(local.mode!=='game')return;
+  if(local.mode!=='game'&&local.mode!=='menu')return;
   if(local.xr){const s=renderer.xr.getSession();if(!s)return;
     for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const ax=gp.axes[2]||0,ay=gp.axes[3]||0;
-      if(src.handedness==='left'&&Math.hypot(ax,ay)>.15){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();const fx=myFx();if(fx.freeze)return;const sp=2*dt*(fx.speed?2:1);move((fwd.x*-ay-fwd.z*ax)*sp,(fwd.z*-ay+fwd.x*ax)*sp)}
+      if(src.handedness==='left'&&Math.hypot(ax,ay)>.15){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();const fx=myFx();if(fx.freeze)return;const sp=2*dt*(fx.speed||(S&&S.ad&&S.ad.allSpeed)?2:1);move((fwd.x*-ay-fwd.z*ax)*sp,(fwd.z*-ay+fwd.x*ax)*sp)}
       if(src.handedness==='right'){if(Math.abs(ax)>.7&&!local.snapHeld){snap(-Math.sign(ax)*Math.PI/6);local.snapHeld=true}if(Math.abs(ax)<.3)local.snapHeld=false}}
   }else{
     const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
-    const fx=myFx();if((f||r)&&!fx.freeze){const y=local.yaw,sp=2.4*dt*(fx.speed?2:1)/Math.hypot(f,r);move((-Math.sin(y)*f+Math.cos(y)*r)*sp,(-Math.cos(y)*f-Math.sin(y)*r)*sp)}
+    const fx=myFx();if((f||r)&&!fx.freeze){const y=local.yaw,sp=2.4*dt*(fx.speed||(S&&S.ad&&S.ad.allSpeed)?2:1)/Math.hypot(f,r);move((-Math.sin(y)*f+Math.cos(y)*r)*sp,(-Math.cos(y)*f-Math.sin(y)*r)*sp)}
   }
 }
 // ---- T-pose height check: the first thing you do in VR ----
@@ -630,8 +740,8 @@ function drawCal(){const pct=Math.min(1,cal.hold/1.5);const key=Math.round(pct*2
     g.beginPath();g.arc(cx,cy-70,26,0,7);g.stroke();g.beginPath();g.moveTo(cx,cy-44);g.lineTo(cx,cy+50);g.moveTo(cx-120,cy-20);g.lineTo(cx+120,cy-20);g.moveTo(cx,cy+50);g.lineTo(cx-40,cy+120);g.moveTo(cx,cy+50);g.lineTo(cx+40,cy+120);g.stroke();
     g.fillStyle='#3a2420';rr(g,112,450,800,28,14);g.fill();if(pct>0){g.fillStyle='#5fd36a';rr(g,112,450,800*pct,28,14);g.fill()}
     g.fillStyle=pct>0?'#5fd36a':'#bfae9c';g.font='bold 30px Arial';g.fillText(cal.hint||(pct>0?'Hold still…':'Waiting for your T-pose'),w/2,436)})}
-function startCalib(){local.mode='calib';cal.hold=0;cal.shown=-1;cal.hint='';setScale(1);placeAtSpawn();calMesh.visible=true;menuMesh.visible=false;
-  bun.g.position.set(1.5,0,-8.6);bun.g.rotation.y=Math.atan2(-1.5,4.2);bun.teeth.visible=false;bun.smile.visible=true;drawCal()}
+function startCalib(){local.mode='calib';cal.hold=0;cal.shown=-1;cal.hint='';setScale(1);placeAtLobby();calMesh.visible=true;menuMesh.visible=false;
+  bun.g.position.set(1.6,0,-26.4);bun.g.rotation.y=Math.atan2(-1.6,-2.6);bun.teeth.visible=false;bun.smile.visible=true;drawCal()}
 const lp=new THREE.Vector3(),rp=new THREE.Vector3();
 function updateCalib(dt){
   if(local.mode!=='calib')return;
@@ -648,7 +758,8 @@ function updateCalib(dt){
 }
 function updateHands(dt){
   if(local.xr){const s=renderer.xr.getSession();if(s)for(const src of s.inputSources){const h=myHands[src.handedness],gp=src.gamepad;if(src.handedness==='left'&&gp&&gp.buttons[5]){const y=gp.buttons[5].pressed;if(y&&!local.yHeld)toggleOwn();local.yHeld=y}
-    if(h&&gp){h.c=Math.max(gp.buttons[0]?.value||0,gp.buttons[1]?.value||0);h.setCurl(h.c);if(h.c>.85&&!h.fist&&local.mode==='game')sfx.play('glove');h.fist=h.c>.85?true:h.c<.5?false:h.fist}}}
+    if(h&&gp){const hk=src.handedness==='left'?'l':'r',sq=!!(gp.buttons[1]&&gp.buttons[1].pressed);local.sq=local.sq||{};if(sq&&!local.sq[hk])tryGrab(hk);if(!sq&&local.sq[hk])tryDrop(hk);local.sq[hk]=sq;
+      h.c=Math.max(gp.buttons[0]?.value||0,gp.buttons[1]?.value||0);h.setCurl(h.c);if(h.c>.85&&!h.fist&&local.mode==='game')sfx.play('glove');h.fist=h.c>.85?true:h.c<.5?false:h.fist}}}
   else for(const h of Object.values(myHands)){h.c=Math.max(0,h.c-dt*4);h.setCurl(h.c)}
 }
 const wp=o=>{o.getWorldPosition(v2);return[r2(v2.x),r2(v2.y),r2(v2.z)]};
@@ -658,7 +769,7 @@ function myPose(){camera.getWorldDirection(fwd);return{h:wp(camera),hq:wq(camera
 // ================= in-world menu panel (works in VR and on a screen) =================
 const menuTex=ctex(1024,768,()=>{});
 const menuMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.2),new THREE.MeshBasicMaterial({map:menuTex,fog:false}));
-menuMesh.position.set(0,1.45,-1.5);rig.add(menuMesh);menuMesh.visible=false;
+menuMesh.visible=false;
 const menu3={night:unlocked,view:'main',status:'',code:'',typed:'',hover:-1,btns:[]};
 const KEYS='ABCDEFGHJKMNPQRSTUVWXYZ';
 function status(s){menu3.status=s;drawMenu()}
@@ -675,9 +786,9 @@ function drawMenu(){
     g.fillStyle='#140a08';rr(g,0,0,w,h,36);g.fill();g.strokeStyle='#f2b705';g.lineWidth=8;rr(g,6,6,w-12,h-12,32);g.stroke();
     g.textAlign='center';g.fillStyle='#f2b705';g.font='bold 76px Arial Black, Arial, sans-serif';g.fillText({main:"MR. BUN'S",host:'HOSTING NIGHT '+m.night,join:'JOIN A SHIFT'}[m.view],w/2,m.view==='main'?100:110);
     g.fillStyle='#f3e9dc';g.font='32px Arial';
-    if(m.view==='main'){g.fillStyle='#f2b705';g.font='bold 46px Arial';g.fillText('NIGHT '+m.night,w/2,205);g.fillStyle='#bfae9c';g.font='26px Arial';g.fillText('Serve '+QUOTA[m.night-1]+' orders · '+unlocked+' of 5 unlocked',w/2,240)}
+    if(m.view==='main'){g.fillStyle='#f3e9dc';g.font='30px Arial';g.fillText(myLook()[0]+'  ·  '+pat()+' patties',w/2,640);g.fillStyle='#f2b705';g.font='bold 46px Arial';g.fillText('NIGHT '+m.night,w/2,205);g.fillStyle='#bfae9c';g.font='26px Arial';g.fillText('Serve '+QUOTA[m.night-1]+' orders · '+unlocked+' of 5 unlocked',w/2,240)}
     if(m.view==='host'){g.fillText('Room code',w/2,180);g.fillStyle='#f2b705';g.font='bold 120px Arial Black, Arial';g.fillText(m.code||'····',w/2,315);
-      g.fillStyle='#f3e9dc';g.font='36px Arial';g.fillText('Workers clocked in: '+Math.max(1,sim.players.size)+' of 4',w/2,410);
+      g.fillStyle='#f3e9dc';g.font='36px Arial';g.fillText('Workers clocked in: '+Math.max(1,sim.players.size)+' of '+(sim.owner>=0?OWNER_MAXP:MAXP),w/2,410);
       g.font='28px Arial';g.fillStyle='#bfae9c';g.fillText('Friends open this site, pick Join a shift and type the code.',w/2,470,w-80)}
     if(m.view==='join')for(let i=0;i<4;i++){g.strokeStyle='#5a3a30';g.lineWidth=4;rr(g,322+i*100,145,84,84,12);g.stroke();g.fillStyle='#f2b705';g.font='bold 60px Arial';g.fillText(m.typed[i]||'',364+i*100,208)}
     B.forEach((b,i)=>{const hov=i===m.hover&&!b.off;g.fillStyle=b.off?'#2a1f1c':hov?'#ffd34d':b.go?'#f2b705':b.key?'#2a1a16':'#3a2420';rr(g,b.x,b.y,b.w,b.h,b.key?12:48);g.fill();
@@ -688,17 +799,18 @@ function drawMenu(){
 function typeKey(ch){if(menu3.typed.length<4){menu3.typed+=ch;drawMenu()}sfx.play('beep')}
 function connectTyped(){if(menu3.typed.length===4)joinStart(menu3.typed)}
 function menuRayHit(){const h=ray.intersectObject(menuMesh)[0];if(!h||!h.uv)return null;const x=h.uv.x*1024,y=(1-h.uv.y)*768;return{i:menu3.btns.findIndex(b=>!b.off&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h),d:h.distance}}
+function lobbyClick(){const p=panelHit(),m=menuRayHit();if(p&&p.i>=0&&(!m||m.i<0||p.d<=m.d))return panelPress(p);menuClick()}
 function menuClick(){const h=menuRayHit();if(h&&h.i>=0){if(!menu3.btns[h.i].key)sfx.play('click');try{menu3.btns[h.i].fn()}catch(e){report(e)}}}
 function backToMain(){resetNet();menu3.view='main';status('')}
 function startSolo(){resetNet();net.role='solo';addPlayer(0);sim.night=menu3.night;simReset();enterPlay()}
 function hostBegin(){if(!net.ready)return;if(!sim.players.has(0))addPlayer(0);sim.night=menu3.night;simReset();enterPlay()}
 function setScale(k){local.scale=k;rig.scale.setScalar(k)}
 function setBase(k){local.base=k;setScale(k)}
-function myFx(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4]}:{}}
+function myFx(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
 function updateSize(){if(local.mode!=='game')return;const f=myFx(),t=(local.base||1)*(f.size==='giant'?1.3:f.size==='tiny'?.5:1);if(Math.abs(local.scale-t)>1e-3)setScale(t)}
 function enterPlay(){if(!local.xr)setBase(BUN_EYE/1.6);local.mode='game';menuMesh.visible=false;hudKey='';placeAtSpawn();setMyColor();if(!local.xr){$('ch').classList.remove('hide');lockMouse()}}
-function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtSpawn();$('ch').classList.add('hide');document.exitPointerLock?.();status(note)}
-function clearVisuals(){for(const v of custVis.values()){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1)}custVis.clear();for(const a of avatars.values()){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g))}avatars.clear()}
+function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtLobby();redrawLobby();if(local.xr)$('ch').classList.add('hide');else $('ch').classList.remove('hide');status(note)}
+function clearVisuals(){for(const v of itemVis.values())scene.remove(v.g);itemVis.clear();local.grab=null;for(const v of custVis.values()){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1)}custVis.clear();for(const a of avatars.values()){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g))}avatars.clear()}
 function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();if(typeof ownHand!=='undefined')ownHand.visible=false;stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
 function handOff(){if(net.role==='host'&&net.conns.size){S=buildState();bcast({t:'state',s:S});bcast({t:'migrate'})}const old=net.peer;net.peer=null;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},400)}
 function leaveGame(note=''){sfx.play('leave');
@@ -711,8 +823,10 @@ const ray=new THREE.Raycaster();ray.far=3.2;ray.camera=camera; // sprites (order
 const tmpM=new THREE.Matrix4();
 function hitFromRay(){const h=ray.intersectObjects(targets,true)[0];if(!h)return null;let o=h.object;while(o&&!o.userData.tid)o=o.parent;return o?{tid:o.userData.tid,d:h.distance}:null}
 function use(){
+  if(local.mode==='menu')return lobbyClick();
   if(!S)return;const ph=panelHit();if(ph&&ph.i>=0){panelPress(ph);return}
   if(amOwner()&&S.ad.bunCtl&&S.ph==='play'){camera.getWorldPosition(v1);const v=S.pl.find(p=>p.i!==net.my&&!p.out&&Math.hypot(p.h[0]-v1.x,p.h[2]-v1.z)<2.2);if(v){adm('kill',v.i);return}}
+  if(!local.xr&&S.ph==='play'&&!(local.me&&local.me.out)){if(myHoldId('r')!=null){tryDrop('r',deskPoint());return}const iv=itemRayHit();if(iv!=null){local.grab={id:iv,hand:'r',at:performance.now()};act({t:'grab',id:iv,hand:'r'});return}}
   const h=hitFromRay();
   if(S.ph==='over'){if(h&&h.tid==='leave')return leaveGame();if(isHost())simNext();else send(net.conn,{t:'next'});return}
   if(!h)return;if(h.tid==='leave')return leaveGame();if(S.ph!=='play')return;
@@ -723,34 +837,36 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(local.mode==='menu'&&menu3.view==='join'){const ch=e.key.toUpperCase();if(ch.length===1&&KEYS.includes(ch))typeKey(ch);else if(e.key==='Backspace'){menu3.typed=menu3.typed.slice(0,-1);drawMenu()}else if(e.key==='Enter')connectTyped()}
   if(local.mode==='menu'&&e.key==='Escape'&&!local.xr){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}
   if((e.code==='KeyO'||e.code==='KeyY')&&local.mode==='game')toggleOwn();
-  if(e.code==='KeyE'&&local.mode==='game'){ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}});
+  if(e.code==='KeyE'&&(local.mode==='game'||local.mode==='menu')){ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const cv=renderer.domElement;let drag=null;
 cv.addEventListener('pointerdown',e=>{if(local.xr)return;
-  if(local.mode==='menu'){setMouse(e);ray.setFromCamera(local.mouse,camera);menuClick();return}
-  if(local.mode!=='game')return;drag={m:0};
+  if(local.mode!=='game'&&local.mode!=='menu')return;drag={m:0};
   if(document.pointerLockElement===cv){ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use();drag=null}});
 function setMouse(e){local.mouse.x=e.clientX/innerWidth*2-1;local.mouse.y=-(e.clientY/innerHeight)*2+1}
-addEventListener('pointermove',e=>{if(local.xr)return;if(local.mode==='menu'){setMouse(e);return}if(local.mode!=='game')return;
+addEventListener('pointermove',e=>{if(local.xr)return;if(local.mode!=='game'&&local.mode!=='menu')return;
   if(document.pointerLockElement===cv){if(Math.abs(e.movementX)<250&&Math.abs(e.movementY)<250)look(e.movementX,e.movementY)}
   else if(drag&&e.buttons&1){drag.m+=Math.abs(e.movementX)+Math.abs(e.movementY);look(e.movementX,e.movementY)}});
-addEventListener('pointerup',()=>{if(drag&&drag.m<6&&local.mode==='game'){lockMouse();ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}drag=null});
+addEventListener('pointerup',()=>{if(drag&&drag.m<6&&(local.mode==='game'||local.mode==='menu')){lockMouse();ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}drag=null});
 function lockMouse(){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
 function look(dx,dy){local.yaw-=dx*.0024;local.pitch=Math.max(-1.3,Math.min(1.3,local.pitch-dy*.0024));rig.rotation.y=local.yaw;camera.rotation.x=local.pitch}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const ctrls=[0,1].map(i=>{
   const c=renderer.xr.getController(i);rig.add(c);
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-1)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));c.add(line);c.userData.line=line;
-  c.addEventListener('selectstart',()=>{aim(c);if(local.mode==='menu')return menuClick();if(local.mode==='game')use()});
+  c.addEventListener('selectstart',()=>{aim(c);if(local.mode==='menu')return lobbyClick();if(local.mode==='game')use()});
   return c});
 const grips=[0,1].map(i=>{const g=renderer.xr.getControllerGrip(i);rig.add(g);
   g.addEventListener('connected',e=>{const h=myHands[e.data.handedness];if(!h)return;g.add(h.g);h.g.position.set(0,0,0);h.g.rotation.set(0,0,0)});return g});
 function aim(c){tmpM.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(tmpM)}
 function updateAim(){
-  if(local.mode==='menu'){let hov=-1;
-    if(local.xr){for(const c of ctrls){aim(c);const h=menuRayHit();c.userData.line.scale.z=(h?h.d:1.5)/local.scale;c.userData.line.material.color.setHex(h&&h.i>=0?0xf2b705:0xffffff);if(h&&h.i>=0)hov=h.i}}
-    else{ray.setFromCamera(local.mouse,camera);const h=menuRayHit();if(h)hov=h.i;cv.style.cursor=hov>=0?'pointer':'default'}
-    if(hov!==menu3.hover){if(hov>=0)sfx.play('tick');menu3.hover=hov;drawMenu()}return}
+  if(local.mode==='menu'){let hov=-1,hovP=null,hovI=-1;
+    const probe=()=>{const p=panelHit(),m=menuRayHit(),pd=p?p.d:1e9,md=m?m.d:1e9;if(p&&p.i>=0&&pd<=md){hovP=p.P;hovI=p.i}else if(m&&m.i>=0)hov=m.i;return Math.min(pd,md)};
+    if(local.xr){for(const c of ctrls){aim(c);const d=probe();c.userData.line.scale.z=(d<1e8?d:1.5)/local.scale;c.userData.line.material.color.setHex(hov>=0||hovI>=0?0xf2b705:0xffffff)}}
+    else{ray.setFromCamera({x:0,y:0},camera);probe();$('ch').classList.toggle('hot',hov>=0||hovI>=0)}
+    if(hov!==menu3.hover){if(hov>=0)sfx.play('tick');menu3.hover=hov;drawMenu()}
+    for(const P of [nameP,colP,shopP]){const want=P===hovP?hovI:-1;if(P.hover!==want){P.hover=want;if(want>=0)sfx.play('tick');P===nameP?drawName():P===colP?drawCol():drawShop()}}
+    return}
   const play=S&&S.ph==='play'&&local.mode==='game';
   let hovP=null,hovI=-1;
   if(local.xr){for(const c of ctrls){aim(c);const p=local.mode==='game'?panelHit():null;if(p&&p.i>=0){hovP=p.P;hovI=p.i}
@@ -775,7 +891,7 @@ async function ownerVerify(text,sig){try{return await crypto.subtle.verify(SIG,a
   let d=null;try{d=localStorage.getItem('mrbun-owner')}catch(e){}if(!d||!window.crypto||!crypto.subtle)return;
   const k=await crypto.subtle.importKey('jwk',{...OWNER_PUB,d,ext:true},ECDSA,false,['sign']);
   ownerKey=k;if(!(await ownerVerify('check',await ownerSign('check')))){ownerKey=null;return}
-  $('ownerNote').textContent=m?' · This headset is now the owner of Mr. Bun\'s':' · Owner headset';
+  redrawLobby();applyMyLook();hudKey='';$('ownerNote').textContent=m?' · This headset is now the owner of Mr. Bun\'s':' · Owner headset';
 }catch(e){ownerKey=null}})();
 
 const DEV=(()=>{try{let d=localStorage.getItem('mrbun-dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mrbun-dev',d)}return d}catch(e){return Math.random().toString(36).slice(2)}})();
@@ -793,8 +909,10 @@ function panelHit(){const ms=panelMeshes.filter(m=>m.visible);if(!ms.length)retu
 function drawBtns(g,B,hover){B.forEach((b,i)=>{const hov=i===hover&&!b.off;g.fillStyle=b.off?'#2a1f1c':hov?'#ffd34d':b.on?'#3fae4a':b.danger?'#8a1a14':b.go?'#f2b705':'#3a2420';rr(g,b.x,b.y,b.w,b.h,20);g.fill();
   g.fillStyle=b.off?'#6a5a50':(hov||b.go)?'#1a0b05':'#f3e9dc';const fs=b.fs||36;g.font='bold '+fs+'px Arial';g.textAlign='center';g.fillText(b.lab,b.x+b.w/2,b.y+b.h/2+fs*.36,b.w-16)})}
 function panelBg(g,w,h,title){g.fillStyle='#120a14';rr(g,0,0,w,h,40);g.fill();g.strokeStyle='#f2b705';g.lineWidth=10;rr(g,6,6,w-12,h-12,36);g.stroke();g.textAlign='center';g.fillStyle='#f2b705';g.font='bold 60px Arial Black, Arial';g.fillText(title,w/2,82)}
-const othersS=()=>S?S.pl.filter(p=>p.i!==net.my).slice(0,3):[];
-function fxOfS(i){const f=S&&S.fx&&S.fx.find(f=>f[0]===i);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4]}:{}}
+const allOthers=()=>S?S.pl.filter(p=>p.i!==net.my):[];
+const pages=(per)=>Math.max(1,Math.ceil(allOthers().length/per));
+const othersS=(per=3,pg=0)=>allOthers().slice(pg*per,pg*per+per);
+function fxOfS(i){const f=S&&S.fx&&S.fx.find(f=>f[0]===i);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
 
 // --- the owner menu: one picture shown in two places (the pedestal, and above your left hand) ---
 const own=panel(1024,1024);own.page='main';
@@ -803,79 +921,117 @@ const ped=new THREE.Group();ped.position.set(10.4,0,-3);scene.add(ped);
 cyl(.25,.35,1.05,8,M(0x2a1a12),0,.52,0,ped);cyl(.32,.32,.05,8,M(0xf2b705),0,1.06,0,ped);
 const ownPed=panelMesh(own,.6,.6);ownPed.rotation.order='YXZ';ownPed.rotation.y=-Math.PI/2;ownPed.rotation.x=-.45;ownPed.position.set(0,1.38,0);ped.add(ownPed);
 plane(.9,.3,label('OWNER MENU','#f2b705','or press Y anywhere'),0,1.98,0,-Math.PI/2,ped);solid(10.05,-3.35,10.75,-2.65,false);
+const OPAGES=[['me','ME'],['bun','MR. BUN'],['world','RESTAURANT'],['cust','CUSTOMERS'],['game','GAME'],['money','PATTIES'],['players','PLAYERS']];
+const SZ={normal:'Normal',giant:'Giant',tiny:'Tiny'};
 function ownBtns(){
-  const B=[];if(!amOwner())return B;const A=S.ad,play=S.ph==='play';let k=0;
+  const B=[];if(!amOwner())return B;const A=S.ad||{},play=S.ph==='play';let k=0;
+  if(!OPAGES.some(p=>p[0]===own.page))own.page='me';
   const add=(lab,fn,o={})=>{B.push({x:k%2?532:40,y:110+Math.floor(k/2)*104,w:452,h:92,lab,fn,...o});k++};
-  if(own.page==='main'){
-    const mf=myFx();
-    add('Invincible: '+(mf.inv?'ON':'OFF'),()=>adm('fx',{id:net.my,k:'inv'}),{on:mf.inv});
-    add('Speed boost: '+(mf.speed?'ON':'OFF'),()=>adm('fx',{id:net.my,k:'speed'}),{on:mf.speed});
-    add(A.bunCtl?'Stop being Mr. Bun':'Become Mr. Bun',()=>adm('bun'),{on:A.bunCtl});
-    add('Scary face: '+(A.scary?'ON':'OFF'),()=>adm('scary'),{on:A.scary,off:!A.bunCtl});
-    add('Freeze Mr. Bun: '+(A.freeze?'ON':'OFF'),()=>adm('freeze'),{on:A.freeze,off:A.bunCtl});
-    add('Mr. Bun mood: '+{normal:'Normal',peaceful:'Peaceful',rage:'Rage'}[A.mood],()=>adm('mood'),{on:A.mood!=='normal',off:A.bunCtl});
-    add('Send Mr. Bun home',()=>adm('home'),{off:A.bunCtl});
-    add('Lights out: '+(A.lights?'ON':'OFF'),()=>adm('lights'),{on:A.lights});
-    add('Add a customer',()=>adm('cust'),{off:!play});
-    add('Win this night',()=>adm('win'),{off:!play});
-    add('Revive everyone',()=>adm('revive'));
-    add('Go to manager room',()=>teleportMe(10,-1.3));
-    add('Players  >',()=>{own.page='players'},{go:1});
-    add('Unban everyone ('+(S.bn||0)+')',()=>adm('unban'),{off:!S.bn});
+  const tog=(lab,on,fn,o={})=>add(lab+': '+(on?'ON':'OFF'),fn,{on:!!on,...o});
+  const flip=key=>()=>adm('tog',key);
+  const pg=own.page;
+  if(pg==='me'){const f=myFx(),me=net.my;
+    tog('Invincible',f.inv,()=>adm('fx',{id:me,k:'inv'}));tog('Speed boost',f.speed,()=>adm('fx',{id:me,k:'speed'}));
+    tog('Walk through walls',f.noclip,()=>adm('fx',{id:me,k:'noclip'}));tog('Long reach',f.reach,()=>adm('fx',{id:me,k:'reach'}));
+    tog('Night vision',f.nv,()=>adm('fx',{id:me,k:'nv'}));add('My size: '+SZ[f.size||'normal'],()=>adm('size',me),{on:(f.size||'normal')!=='normal'});
+    [['kitchen',0,0],['dining room',0,-15],['freezer',-5.3,13],['storage',0,13],['office',5.3,13],['manager room',12,-3]].forEach(([n,x,z])=>add('Go to '+n,()=>teleportMe(x,z)));
+    add('Go to Mr. Bun',()=>teleportMe(S.bun[0]+1.2,S.bun[1]+1.2));add('+100 patties',()=>addPatties(100),{go:1});
+  }else if(pg==='bun'){
+    tog('Become Mr. Bun',A.bunCtl,()=>adm('bun'));tog('Scary face',A.scary,()=>adm('scary'),{off:!A.bunCtl});
+    tog('Freeze Mr. Bun',A.freeze,()=>adm('freeze'),{off:A.bunCtl});add('Mood: '+{normal:'Normal',peaceful:'Peaceful',rage:'Rage'}[A.mood||'normal'],()=>adm('mood'),{on:(A.mood||'normal')!=='normal',off:A.bunCtl});
+    add('Speed: '+{slow:'Slow',normal:'Normal',fast:'Fast'}[A.bunSpd||'normal'],()=>adm('bunspd'),{on:(A.bunSpd||'normal')!=='normal',off:A.bunCtl});
+    tog('Invisible Mr. Bun',A.bunHide,flip('bunHide'));tog('Pet mode (follows me)',A.pet,flip('pet'),{off:A.bunCtl});tog('Giant Mr. Bun',A.bunBig,flip('bunBig'));
+    add('Summon him to me',()=>adm('summon'),{off:A.bunCtl});add('Send him home',()=>adm('home'),{off:A.bunCtl});
+  }else if(pg==='world'){
+    tog('Lights out',A.lights,()=>adm('lights'));tog('Disco lights',A.disco,flip('disco'));tog('Stop the clock',A.clockStop,flip('clockStop'));tog('No fog',A.fogOff,flip('fogOff'));
+    tog('Fast cooking',A.fastCook,flip('fastCook'));tog('Food never burns',A.noBurn,flip('noBurn'));tog('Endless supplies',A.infStock,flip('infStock'));
+    tog('Everyone invincible',A.allInv,flip('allInv'));tog('Everyone fast',A.allSpeed,flip('allSpeed'));
+  }else if(pg==='cust'){
+    add('Add a customer',()=>adm('cust'),{off:!play});add('Add 5 customers',()=>adm('cust5'),{off:!play});
+    tog('Rush hour',A.rush,flip('rush'));tog('No new customers',A.noCust,flip('noCust'));tog('Easy orders',A.easy,flip('easy'));
+    add('Serve everyone now',()=>adm('serveall'),{off:!play,go:1});add('Clear the line',()=>adm('clearline'),{off:!play,danger:1});
+  }else if(pg==='money'){const amt=own.amt||100;
+    add('Amount: '+amt,()=>{own.amt={10:100,100:1000,1000:10}[amt]},{go:1});add('Give everyone '+amt,()=>adm('give',{id:-1,n:amt}),{go:1});
+    tog('Patty rain',A.pattyRain,flip('pattyRain'));tog('Double pay',A.dblPay,flip('dblPay'));
+    S.pl.filter(p=>p.i!==net.my).slice(0,10).forEach(p=>add('Give '+pname(p),()=>adm('give',{id:p.i,n:amt}),{fs:32}));
+  }else if(pg==='game'){
+    add('Win this night',()=>adm('win'),{off:!play,go:1});add('Lose this night',()=>adm('lose'),{off:!play,danger:1});
+    add('Restart this night',()=>adm('restart'));add('Jump to night '+(S.n%5+1),()=>adm('night'));
+    add('Revive everyone',()=>adm('revive'));add('Unban everyone ('+(S.bn||0)+')',()=>adm('unban'),{off:!S.bn});
   }else{
-    othersS().forEach((p,r)=>{const y=150+r*262,f=fxOfS(p.i);
+    own.pp=Math.min(own.pp||0,pages(3)-1);othersS(3,own.pp).forEach((p,r)=>{const y=150+r*240,f=fxOfS(p.i);
       [['Kill',()=>adm('kill',p.i),{danger:1,off:p.out||!play}],['Kick',()=>adm('kick',p.i)],['Ban',()=>adm('ban',p.i),{danger:1}],['Bring',()=>adm('bring',p.i),{off:p.out}]]
-        .forEach(([lab,fn,o],j)=>B.push({x:40+j*240,y:y+52,w:220,h:76,lab,fn,...(o||{})}));
+        .forEach(([lab,fn,o],j)=>B.push({x:40+j*240,y:y+48,w:220,h:72,lab,fn,...(o||{})}));
       [['Invincible',()=>adm('fx',{id:p.i,k:'inv'}),{on:f.inv}],['Speed',()=>adm('fx',{id:p.i,k:'speed'}),{on:f.speed}],['Freeze',()=>adm('fx',{id:p.i,k:'freeze'}),{on:f.freeze}],
-       ['Size: '+{normal:'Normal',giant:'Giant',tiny:'Tiny'}[f.size||'normal'],()=>adm('size',p.i),{on:(f.size||'normal')!=='normal'}],['Revive',()=>adm('revive1',p.i),{go:1,off:!p.out}]]
-        .forEach(([lab,fn,o],j)=>B.push({x:38+j*192,y:y+138,w:180,h:76,lab,fn,fs:28,...(o||{})}))});
-    B.push({x:262,y:900,w:500,h:90,lab:'<  Back',fn:()=>{own.page='main'},go:1});
+       ['Size: '+SZ[f.size||'normal'],()=>adm('size',p.i),{on:(f.size||'normal')!=='normal'}],['Revive',()=>adm('revive1',p.i),{go:1,off:!p.out}]]
+        .forEach(([lab,fn,o],j)=>B.push({x:38+j*192,y:y+128,w:180,h:72,lab,fn,fs:28,...(o||{})}))});
+    if(pages(3)>1){B.push({x:40,y:860,w:300,h:56,lab:'< Players',fn:()=>{own.pp=Math.max(0,own.pp-1)},off:own.pp<=0,fs:30});B.push({x:684,y:860,w:300,h:56,lab:'Players >',fn:()=>{own.pp=Math.min(pages(3)-1,own.pp+1)},off:own.pp>=pages(3)-1,fs:30})}
   }
+  // page arrows along the bottom
+  const pi=OPAGES.findIndex(p=>p[0]===pg),N=OPAGES.length;
+  B.push({x:40,y:926,w:300,h:76,lab:'< '+OPAGES[(pi+N-1)%N][1],fn:()=>{own.page=OPAGES[(pi+N-1)%N][0]},go:1,fs:32});
+  B.push({x:684,y:926,w:300,h:76,lab:OPAGES[(pi+1)%N][1]+' >',fn:()=>{own.page=OPAGES[(pi+1)%N][0]},go:1,fs:32});
   return B;
 }
-function drawOwn(){own.btns=ownBtns();own.tex.draw((g,w,h)=>{panelBg(g,w,h,own.page==='main'?'OWNER MENU':'PLAYERS');
+function drawOwn(){own.btns=ownBtns();own.tex.draw((g,w,h)=>{
+  const pi=Math.max(0,OPAGES.findIndex(p=>p[0]===own.page));
+  panelBg(g,w,h,OPAGES[pi][1]+(own.page==='players'&&pages(3)>1?' '+((own.pp||0)+1)+'/'+pages(3):''));
   if(!amOwner()){g.fillStyle='#f3e9dc';g.font='40px Arial';g.fillText('Only the owner can use this.',w/2,500);return}
-  if(own.page==='players'){const o=othersS();if(!o.length){g.fillStyle='#bfae9c';g.font='38px Arial';g.fillText('No other workers right now.',w/2,420)}
-    o.forEach((p,r)=>{g.textAlign='left';g.fillStyle='#'+PCOL[p.i%4].toString(16).padStart(6,'0');g.font='bold 40px Arial';g.fillText('Worker '+(p.i+1)+(p.out?'  (caught)':''),44,188+r*262)})}
+  g.fillStyle='#bfae9c';g.font='30px Arial';g.textAlign='center';g.fillText('Page '+(pi+1)+' of '+OPAGES.length,w/2,975);
+  if(own.page==='players'){const o=othersS(3,own.pp||0);if(!o.length){g.fillStyle='#bfae9c';g.font='38px Arial';g.fillText('No other workers right now.',w/2,420)}
+    o.forEach((p,r)=>{g.textAlign='left';g.fillStyle=hex6(pcol(p));g.font='bold 40px Arial';g.fillText(pname(p)+(p.out?'  (caught)':''),44,184+r*240)})}
   drawBtns(g,own.btns,own.hover)})}
 
 // --- access panel on the manager room wall ---
-const acc=panel(1024,1024);const accMesh=panelMesh(acc,.9,.9);accMesh.position.set(10,1.6,-.12);accMesh.rotation.y=Math.PI;scene.add(accMesh);
+const acc=panel(1024,1024);const accMesh=panelMesh(acc,.9,.9);accMesh.position.set(10,1.6,-9.48);accMesh.rotation.y=0;scene.add(accMesh);
 function accBtns(){const B=[];if(!amOwner())return B;
-  othersS().forEach((p,r)=>{const ok=S.ma.includes(p.i);B.push({x:540,y:190+r*130,w:440,h:100,lab:ok?'Allowed':'Not allowed',on:ok,fn:()=>adm('allow',p.i)})});
+  acc.pp=Math.min(acc.pp||0,pages(4)-1);othersS(4,acc.pp).forEach((p,r)=>{const ok=S.ma.includes(p.i);B.push({x:540,y:190+r*130,w:440,h:100,lab:ok?'Allowed':'Not allowed',on:ok,fn:()=>adm('allow',p.i)})});
+  if(pages(4)>1){B.push({x:50,y:730,w:300,h:90,lab:'< Prev',fn:()=>{acc.pp=Math.max(0,acc.pp-1)},off:acc.pp<=0});B.push({x:674,y:730,w:300,h:90,lab:'Next >',fn:()=>{acc.pp=Math.min(pages(4)-1,acc.pp+1)},off:acc.pp>=pages(4)-1})}
   B.push({x:50,y:860,w:440,h:100,lab:'Let everyone in',fn:()=>adm('allowall'),go:1});
   B.push({x:534,y:860,w:440,h:100,lab:'Lock the room',fn:()=>adm('lock'),danger:1});return B}
 function drawAcc(){acc.btns=accBtns();acc.tex.draw((g,w,h)=>{panelBg(g,w,h,'WHO CAN ENTER');
   g.fillStyle='#bfae9c';g.font='30px Arial';g.fillText('Only the owner, and the people the owner lets in.',w/2,135,w-80);
   if(!amOwner()){g.fillStyle='#f3e9dc';g.font='40px Arial';g.fillText('Only the owner can change this.',w/2,500);return}
-  const o=othersS();if(!o.length){g.fillStyle='#f3e9dc';g.font='38px Arial';g.fillText('No other workers right now.',w/2,450)}
-  o.forEach((p,r)=>{g.textAlign='left';g.fillStyle='#'+PCOL[p.i%4].toString(16).padStart(6,'0');g.font='bold 46px Arial';g.fillText('Worker '+(p.i+1),60,255+r*130)});
+  const o=othersS(4,acc.pp||0);if(!o.length){g.fillStyle='#f3e9dc';g.font='38px Arial';g.fillText('No other workers right now.',w/2,450)}
+  if(pages(4)>1){g.fillStyle='#bfae9c';g.font='32px Arial';g.textAlign='center';g.fillText('Page '+((acc.pp||0)+1)+' of '+pages(4),w/2,790)}
+  o.forEach((p,r)=>{g.textAlign='left';g.fillStyle=hex6(pcol(p));g.font='bold 46px Arial';g.fillText(pname(p),60,255+r*130,460)});
   drawBtns(g,acc.btns,acc.hover)})}
-function panelPress(h){if(!h||h.i<0)return false;sfx.play('click');try{h.P.btns[h.i].fn()}catch(e){report(e)}setTimeout(()=>{drawOwn();drawAcc()},150);return true}
+function panelPress(h){if(!h||h.i<0)return false;sfx.play('click');try{h.P.btns[h.i].fn()}catch(e){report(e)}redrawLobby();setTimeout(()=>{drawOwn();drawAcc()},150);return true}
 
 // --- owner actions (always carried out by the host, and only for the verified owner) ---
 function hudMsg(t,d=3.5){local.msg=t;local.msgT=d;hudKey=''}
 function teleportMe(x,z){camera.getWorldPosition(v1);rig.position.x+=x-v1.x;rig.position.z+=z-v1.z}
-function catchPlayer(tgt){const b=sim.bun;tgt.out=true;tgt.inv=[];b.cool=3;b.target=-1;b.path=[];sim.hunting=false;
+function catchPlayer(tgt){const b=sim.bun;tgt.out=true;dropAllOf(tgt.id);b.cool=3;b.target=-1;b.path=[];sim.hunting=false;
   if(tgt.id===net.my)scareLocal();else send(net.conns.get(tgt.id),{t:'scare',id:tgt.id});
-  for(const p of sim.players.values())if(p!==tgt)msgTo(p,'Worker '+(tgt.id+1)+' was caught!',4);sfxAll('caught',tgt.h[0],tgt.h[2]);checkAllOut()}
+  for(const p of sim.players.values())if(p!==tgt)msgTo(p,nameOf(tgt.id)+' was caught!',4);sfxAll('caught',tgt.h[0],tgt.h[2]);checkAllOut()}
 function killPlayer(p){if(sim.phase!=='play'||!p||p.out)return;const b=sim.bun;if(!sim.admin.bunCtl){b.x=p.h[0]+p.f[0]*.6;b.z=p.h[2]+p.f[2]*.6}catchPlayer(p)}
 function kickPlayer(p,ban){if(p.id===net.my){if(ban&&!bans.includes(DEV)){bans.push(DEV);saveBans()}setTimeout(()=>leaveGame(ban?'You are banned from this shift.':'The manager sent you home.'),50);return}   // the host is a normal player too
   if(ban&&p.dev&&!bans.includes(p.dev)){bans.push(p.dev);saveBans()}const c=net.conns.get(p.id);send(c,{t:ban?'banned':'kicked'});
-  setTimeout(()=>{try{c&&c.close()}catch(e){}},500);net.conns.delete(p.id);sim.players.delete(p.id);sim.mgr.delete(p.id);msgAll('Worker '+(p.id+1)+(ban?' was banned':' was kicked'));checkAllOut()}
+  setTimeout(()=>{try{c&&c.close()}catch(e){}},500);const who=nameOf(p.id);net.conns.delete(p.id);sim.players.delete(p.id);sim.mgr.delete(p.id);msgAll(who+(ban?' was banned':' was kicked'));checkAllOut()}
 function bringPlayer(p,to){const o=sim.players.get(to);if(!o||p.id===to)return;const x=o.h[0]+o.f[0]*1.2,z=o.h[2]+o.f[2]*1.2;
   if(roomOf(o.h[0],o.h[2])==='manager')sim.mgr.add(p.id);if(p.id===net.my)teleportMe(x,z);else send(net.conns.get(p.id),{t:'tp',x,z})}
 function nearestVictim(from,r){const me=sim.players.get(from);if(!me)return null;let best=null,bd=r;for(const p of sim.players.values()){if(p.id===from||p.out)continue;const d=Math.hypot(p.h[0]-me.h[0],p.h[2]-me.h[2]);if(d<bd){bd=d;best=p}}return best}
 function runAdmin(pid,act,arg){
   if(pid!==sim.owner)return;const A=sim.admin,P=sim.players.get(+arg),me=sim.players.get(pid);
   switch(act){
-    case'fx':{const id=+(arg&&arg.id),k=String(arg&&arg.k);if(!sim.players.has(id)||!['inv','speed','freeze'].includes(k))break;const f=sim.fx.get(id)||{};f[k]=!f[k];sim.fx.set(id,f);break}
+    case'fx':{const id=+(arg&&arg.id),k=String(arg&&arg.k);if(!sim.players.has(id)||!['inv','speed','freeze','noclip','reach','nv'].includes(k))break;const f=sim.fx.get(id)||{};f[k]=!f[k];sim.fx.set(id,f);break}
     case'size':if(P){const f=sim.fx.get(P.id)||{};f.size={normal:'giant',giant:'tiny',tiny:'normal'}[f.size||'normal'];sim.fx.set(P.id,f)}break;
     case'revive1':if(P&&P.out){P.out=false;msgTo(P,'The manager brought you back!')}break;
     case'bun':A.bunCtl=!A.bunCtl;if(A.bunCtl&&me)msgTo(me,'You are Mr. Bun. Pull the trigger next to a worker to get them.',6);break;
     case'scary':A.scary=!A.scary;break;case'freeze':A.freeze=!A.freeze;break;case'mood':A.mood={normal:'peaceful',peaceful:'rage',rage:'normal'}[A.mood]||'normal';break;
     case'home':{const b=sim.bun;b.target=-1;b.wait=0;b.path=findPath(b.x,b.z,HOME.x,HOME.z);break}
+    case'give':{const n=[10,100,1000].includes(+(arg&&arg.n))?+arg.n:0,id=+(arg&&arg.id);if(!n)break;
+      for(const q of sim.players.values())if(id===-1?q.id!==pid:q.id===id){payTo(q.id,n);msgTo(q,'The owner gave you '+n+' patties!')}break}
     case'lights':A.lights=!A.lights;break;case'cust':if(sim.phase==='play')spawnCustomer();break;
+    case'tog':{const key=String(arg);if(['bunHide','pet','bunBig','disco','clockStop','fogOff','fastCook','noBurn','infStock','allInv','allSpeed','rush','noCust','easy','pattyRain','dblPay'].includes(key))A[key]=!A[key];break}
+    case'bunspd':A.bunSpd={normal:'fast',fast:'slow',slow:'normal'}[A.bunSpd||'normal'];break;
+    case'summon':if(me&&!A.bunCtl){const b=sim.bun,n=nearestOpen(cellI(me.h[0]+me.f[0]*1.5,me.h[2]+me.f[2]*1.5));b.x=GX0+((n%GW)+.5)*CS;b.z=GZ0+(((n/GW)|0)+.5)*CS;b.path=[];b.target=-1;b.wait=3}break;
+    case'cust5':for(let i=0;i<5;i++)if(sim.phase==='play')spawnCustomer();break;
+    case'serveall':if(sim.phase==='play'){let n=0;for(const c of sim.customers)if(c.state!=='leave'){c.state='leave';n++}sim.served+=n;if(n)sfxAll('serve');const q=QUOTA[sim.night-1];if(sim.served>=q)setTimeout(()=>simEnd(sim.night>=5?'win':'night'),1200)}break;
+    case'clearline':for(const c of sim.customers)c.state='leave';break;
+    case'lose':if(sim.phase==='play')simEnd('fired');break;
+    case'restart':simReset();break;
+    case'night':sim.night=sim.night%5+1;simReset();break;
     case'win':if(sim.phase==='play')simEnd(sim.night>=5?'win':'night');break;
     case'revive':for(const p of sim.players.values())p.out=false;msgAll('The manager brought everyone back!');break;
     case'unban':bans=[];saveBans();break;
@@ -901,6 +1057,162 @@ function updateOwner(dt){
 }
 drawOwn();drawAcc();
 
+// ================= outside: the street, your house (name + suit color) and the Bun Boutique (cosmetics) =================
+// --- your saved profile: name, look, what you own, and your patties ---
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const prof={name:ld('mrbun-name',''),col:ld('mrbun-col',null),hat:ld('mrbun-hat','cap'),face:ld('mrbun-face','none'),glove:ld('mrbun-glove','blue'),owned:ld('mrbun-owned',[]),patties:ld('mrbun-patties',0),skin:ld('mrbun-skin','none')};
+const cleanName=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,12).trim();
+function myLook(){return[cleanName(prof.name)||'Worker '+(net.my+1),prof.col??PCOL[net.my%PCOL.length],prof.hat,prof.face,prof.glove,SKINS[prof.skin]&&(prof.skin!=='fish'||ownerKey)?prof.skin:'none']}
+const rich=()=>!!ownerKey,pat=()=>rich()?'\u221e':prof.patties;   // the owner's headset has endless patties
+function cleanLook(lk,id){if(!Array.isArray(lk))return null;const c=+lk[1];return[cleanName(lk[0])||'Worker '+(id+1),Number.isFinite(c)&&c>=0&&c<=0xffffff?c:PCOL[id%PCOL.length],HATS[lk[2]]?lk[2]:'cap',FACES[lk[3]]?lk[3]:'none',GLOVES[lk[4]]?lk[4]:'blue',SKINS[lk[5]]&&(lk[5]!=='fish'||id===sim.owner)?lk[5]:'none']}
+function saveProf(){sv('mrbun-name',prof.name);sv('mrbun-col',prof.col);sv('mrbun-hat',prof.hat);sv('mrbun-face',prof.face);sv('mrbun-glove',prof.glove);sv('mrbun-owned',prof.owned);sv('mrbun-patties',prof.patties);sv('mrbun-skin',prof.skin);applyMyLook()}
+function addPatties(n){prof.patties=Math.max(0,(prof.patties|0)+n);sv('mrbun-patties',prof.patties);if(n>0)sfx.play('coin');hudKey='';drawMenu()}
+const owns=k=>k==='cap'||k==='none'||k==='blue'||prof.owned.includes(k);
+// show your look on your own hands and in the mirrors, and tell the others
+function applyMyLook(){const lk=myLook();for(const h of Object.values(myHands)){h.cuffM.color.setHex(lk[1]);setGlove(h,lk[4]);skinify(h.hg,lk[5])}for(const m of mirrors)dressAvatar(m.a,lk);
+  if(net.role==='client')send(net.conn,{t:'look',lk});else{const p=sim.players.get(net.my);if(p)p.look=lk}}
+const nameOf=id=>{const p=sim.players.get(id);return(p&&p.look&&p.look[0])||'Worker '+(id+1)};
+const pname=p=>(p.lk&&p.lk[0])||'Worker '+(p.i+1),pcol=p=>(p.lk&&p.lk[1]!=null)?p.lk[1]:PCOL[p.i%PCOL.length];
+
+// --- the street ---
+const LS=[];   // walls outside (only used while you're out here)
+function lwall(x1,z1,x2,z2,mat,h=3){if(z1===z2){box(Math.abs(x2-x1),h,.2,mat,(x1+x2)/2,h/2,z1);LS.push({x1:Math.min(x1,x2),x2:Math.max(x1,x2),z1:z1-.1,z2:z1+.1})}else{box(.2,h,Math.abs(z2-z1),mat,x1,h/2,(z1+z2)/2);LS.push({x1:x1-.1,x2:x1+.1,z1:Math.min(z1,z2),z2:Math.max(z1,z2)})}}
+floorPlane(52,18,0,-31,M(0x26262a),-.002);floorPlane(52,2.4,0,-23.2,M(0x5a5650),.001);
+for(let x=-22;x<=22;x+=4)box(2,.01,.15,M(0xd8c23a),x,.004,-31);
+[[-10,-24],[10,-24],[-10,-37],[10,-37]].forEach(([x,z])=>{cyl(.06,.08,4,6,M(0x2c2e30),x,2,z);ico(.22,new THREE.MeshLambertMaterial({color:0xfff1c8,emissive:0xffd890}),x,4.05,z)});
+plane(5,1,board,0,3.2,-22.14,Math.PI);   // MR. BUN'S sign over the front door
+plane(1.4,.4,label('CLOSED','#ff5a4a','use the menu'),0,2.4,-22.2,Math.PI);
+// the menu kiosk by the front door
+const kiosk=new THREE.Group();kiosk.position.set(0,0,-23.4);scene.add(kiosk);box(1.8,1.5,.12,M(0x1a1210),0,1.55,.08,kiosk);box(.15,1.1,.15,M(0x2c2e30),0,.55,.08,kiosk);
+LS.push({x1:-.9,x2:.9,z1:-23.4,z2:-23.2});
+
+// --- buildings on each side of the restaurant ---
+function building(cx,wallC,roofC,title,sub,lightC){
+  const m=M(wallC);lwall(cx-5,-22,cx-.8,-22,m);lwall(cx+.8,-22,cx+5,-22,m);box(1.6,.8,.2,m,cx,2.6,-22);
+  lwall(cx-5,-22,cx-5,-10,m);lwall(cx+5,-22,cx+5,-10,m);lwall(cx-5,-10,cx+5,-10,m);
+  floorPlane(10,12,cx,-16,M(0x6a4a30),.003);const c=new THREE.Mesh(new THREE.PlaneGeometry(10,12),M(0x2a2624));c.rotation.x=Math.PI/2;c.position.set(cx,3,-16);scene.add(c);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(0,8,2.4,4),M(roofC));roof.rotation.y=Math.PI/4;roof.scale.z=.85;roof.position.set(cx,4.2,-16);scene.add(roof);
+  plane(1.8,.6,label(title,'#f2b705',sub),cx,3.3,-22.14,Math.PI);light(cx,-16,lightC,10,6,2.7);
+}
+building(-17,0x8aa0b8,0x3a4a5a,'HOME','name & suit color',0xffd9a0);
+building(17,0xd88aa8,0x6a2a4a,'BUN BOUTIQUE','cosmetics',0xfff1d6);
+// house furniture
+box(2.6,.45,.9,M(0x7a2a3a),-17,.22,-19.6);box(2.6,.5,.25,M(0x7a2a3a),-17,.6,-20.1);floorPlane(3,2,-17,-17.5,M(0x3a6a8a),.008);
+cyl(.15,.2,1.4,8,M(0x3a3a3a),-20.8,.7,-20.8);ico(.25,new THREE.MeshLambertMaterial({color:0xffe8b0,emissive:0x8a6a30}),-20.8,1.55,-20.8);
+LS.push({x1:-18.3,x2:-15.7,z1:-20.3,z2:-19.1});
+// shop counter and shelves
+box(3,1,.7,M(0xb3201a),17,.5,-19.5);box(3.05,.05,.75,steel,17,1.02,-19.5);LS.push({x1:15.5,x2:18.5,z1:-19.85,z2:-19.15});
+
+// --- mirrors: a copy of you stands "behind the glass", mirrored ---
+const mirrors=[[-17,-13.6],[17,-13.6],[12,1.95]].map(([cx,Z0])=>{
+  const fm=M(0x3a2a20),mgr=Z0>0;box(2.8,.12,.08,fm,cx,2.76,Z0);box(2.8,.12,.08,fm,cx,.24,Z0);box(.12,2.6,.08,fm,cx-1.36,1.5,Z0);box(.12,2.6,.08,fm,cx+1.36,1.5,Z0);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.4),new THREE.MeshBasicMaterial({color:0xbcd8e8,transparent:true,opacity:.16,fog:false}));glass.position.set(cx,1.5,Z0);glass.rotation.y=Math.PI;scene.add(glass);
+  // the mirror alcove: a little copy of the room behind the glass
+  box(2.6,2.6,.05,M(0x6a7a8a),cx,1.3,Z0+3.45);box(.05,2.6,3.5,M(0x6a7a8a),cx-1.3,1.3,Z0+1.75);box(.05,2.6,3.5,M(0x6a7a8a),cx+1.3,1.3,Z0+1.75);floorPlane(2.6,3.5,cx,Z0+1.75,M(0x6a4a30),.006);box(2.6,.05,3.5,M(0x2a2624),cx,2.62,Z0+1.75);
+  if(!mgr)LS.push({x1:cx-1.4,x2:cx+1.4,z1:Z0-.05,z2:-10});
+  const a=makeAvatar(0);scene.remove(a.tag);a.tag=null;a.head.visible=false;a.hands.forEach(h=>h.g.visible=false);
+  return{cx,Z0,a,mgr};
+});
+const rq=new THREE.Quaternion(),rv=new THREE.Vector3();
+function reflect(obj,src,Z0){src.getWorldPosition(rv);src.getWorldQuaternion(rq);obj.position.set(rv.x,rv.y,2*Z0-rv.z);obj.quaternion.set(-rq.x,-rq.y,rq.z,rq.w);obj.scale.z=-1}   // flipped front-to-back, like a real mirror
+function updateMirrors(){camera.getWorldPosition(v1);
+  for(const m of mirrors){const inside=m.mgr?(v1.x>8&&v1.x<16&&v1.z>-9.6&&v1.z<m.Z0):(Math.abs(v1.x-m.cx)<5&&v1.z>-22&&v1.z<m.Z0);m.a.head.visible=inside;m.a.hands.forEach(h=>h.g.visible=inside);if(!inside)continue;
+    reflect(m.a.head,camera,m.Z0);reflect(m.a.hands[0].g,myHands.right.g,m.Z0);reflect(m.a.hands[1].g,myHands.left.g,m.Z0);
+    m.a.hands[0].setCurl(myHands.right.c);m.a.hands[1].setCurl(myHands.left.c)}}
+
+// --- house: name keyboard and suit colors ---
+const NK='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const nameP=panel(1024,1024);const nameMesh=panelMesh(nameP,1.1,1.1);nameMesh.position.set(-21.88,1.6,-16);nameMesh.rotation.y=Math.PI/2;scene.add(nameMesh);
+function drawName(){const B=[];[...NK].forEach((ch,i)=>B.push({x:32+(i%9)*108,y:270+Math.floor(i/9)*108,w:96,h:96,lab:ch,fs:44,fn:()=>{if(prof.name.length<12){prof.name+=ch;saveProf()}sfx.play('beep')}}));
+  B.push({x:32,y:720,w:300,h:96,lab:'Space',fn:()=>{if(prof.name.length<12&&!prof.name.endsWith(' ')&&prof.name){prof.name+=' ';saveProf()}}});
+  B.push({x:362,y:720,w:300,h:96,lab:'Delete',fn:()=>{prof.name=prof.name.slice(0,-1);saveProf()}});
+  B.push({x:692,y:720,w:300,h:96,lab:'Clear',fn:()=>{prof.name='';saveProf()},danger:1});
+  nameP.btns=B;nameP.tex.draw((g,w,h)=>{panelBg(g,w,h,'YOUR NAME');g.fillStyle='#2a1a16';rr(g,112,120,800,110,20);g.fill();g.fillStyle='#f2b705';g.font='bold 66px Arial';g.textAlign='center';
+    g.fillText(cleanName(prof.name)||'(Worker)',w/2,198);drawBtns(g,B,nameP.hover);g.fillStyle='#bfae9c';g.font='30px Arial';g.textAlign='center';g.fillText('Saved on this headset. Up to 12 letters or numbers.',w/2,900)})}
+const colP=panel(1024,1024);const colMesh=panelMesh(colP,1.1,1.1);colMesh.position.set(-12.12,1.6,-16);colMesh.rotation.y=-Math.PI/2;scene.add(colMesh);
+function drawCol(){const B=PCOL.map((c,i)=>({x:76+(i%4)*224,y:170+Math.floor(i/4)*174,w:200,h:150,lab:'',fn:()=>{prof.col=c;saveProf()}}));colP.btns=B;
+  colP.tex.draw((g,w,h)=>{panelBg(g,w,h,'SUIT COLOR');const cur=myLook()[1];
+    B.forEach((b,i)=>{g.fillStyle=hex6(PCOL[i]);rr(g,b.x,b.y,b.w,b.h,22);g.fill();if(PCOL[i]===cur||i===colP.hover){g.strokeStyle=PCOL[i]===cur?'#ffffff':'#f2b705';g.lineWidth=10;rr(g,b.x-6,b.y-6,b.w+12,b.h+12,26);g.stroke()}});
+    g.fillStyle='#bfae9c';g.font='30px Arial';g.textAlign='center';g.fillText('Your cap and sleeves. Check the mirror!',w/2,900)})}
+
+// --- the Bun Boutique ---
+const SHOP={hats:['Hats',HATS,'hat'],faces:['Faces',FACES,'face'],gloves:['Gloves',GLOVES,'glove']};
+const shopP=panel(1024,1024);shopP.tab='hats';const shopMesh=panelMesh(shopP,1.2,1.2);shopMesh.position.set(12.12,1.6,-16);shopMesh.rotation.y=Math.PI/2;scene.add(shopMesh);
+function drawShop(){const B=[],[,cat,slot]=SHOP[shopP.tab];
+  Object.keys(SHOP).forEach((t,i)=>B.push({x:62+i*310,y:160,w:280,h:80,lab:SHOP[t][0],fn:()=>{shopP.tab=t},go:t===shopP.tab}));
+  Object.entries(cat).forEach(([key,it],k)=>{const own=owns(key),wear=prof[slot]===key;
+    B.push({x:k%2?532:40,y:270+Math.floor(k/2)*104,w:452,h:92,fs:32,lab:wear?it.name+' (wearing)':own?it.name+': wear':it.name+' · '+it.price,on:wear,off:!own&&!rich()&&prof.patties<it.price,
+      fn:()=>{if(!own){if(!rich()){if(prof.patties<it.price)return;prof.patties-=it.price}prof.owned.push(key);sfx.play('serve')}prof[slot]=key;saveProf()}})});
+  shopP.btns=B;shopP.tex.draw((g,w,h)=>{panelBg(g,w,h,'BUN BOUTIQUE');g.fillStyle='#f2b705';g.font='bold 40px Arial';g.textAlign='center';g.fillText('You have '+pat()+' patties',w/2,138);
+    drawBtns(g,B,shopP.hover);g.fillStyle='#bfae9c';g.font='28px Arial';g.textAlign='center';g.fillText('Earn 1 patty for every food you cook during a shift.',w/2,985)})}
+// hats on display along the shop wall
+Object.entries(HATS).filter(([k])=>k!=='cap').forEach(([k,it],i)=>{const z=-20.6+i*1.05,x=21.4;
+  box(.5,1.1,.5,M(0x2a1a16),x,.55,z);LS.push({x1:x-.25,x2:x+.25,z1:z-.25,z2:z+.25});
+  const head=makeHead(0x888888);head.position.set(x,1.25,z);head.rotation.y=Math.PI/2;scene.add(head);dressHead(head,['',0x888888,k,'none','blue']);
+  plane(.48,.18,label(it.name,'#f2b705',it.price+' patties'),x-.26,.85,z,-Math.PI/2)});
+// --- the manager wardrobe (east wall of the manager room) ---
+const wardP=panel(1024,1024);const wardMesh=panelMesh(wardP,1.1,1.1);wardMesh.position.set(15.88,1.6,-3);wardMesh.rotation.y=-Math.PI/2;scene.add(wardMesh);
+plane(.9,.34,label('WARDROBE','#f2b705','manager only'),15.87,2.55,-3,-Math.PI/2);
+function drawWard(){const B=Object.entries(SKINS).map(([k,it],i)=>{const lock=!!it.owner&&!ownerKey,wear=(prof.skin||'none')===k;
+    return{x:112,y:190+i*150,w:800,h:120,lab:wear?it.name+' (wearing)':lock?it.name+' · owner only':it.name+': wear',on:wear,off:lock,
+      fn:()=>{camera.getWorldPosition(v1);if(lock||v1.x<8)return;prof.skin=k;saveProf()}}});
+  wardP.btns=B;wardP.tex.draw((g,w,h)=>{panelBg(g,w,h,'WARDROBE');drawBtns(g,B,wardP.hover);g.fillStyle='#bfae9c';g.font='30px Arial';g.textAlign='center';
+    g.fillText('Free for anyone allowed in this room.',w/2,830);g.fillText('The fish head is for the owner only.',w/2,875);g.fillText('Check the mirror!',w/2,920)})}
+[['blue',-5.3],['chrome',-6.6],['fish',-7.9]].forEach(([k,z])=>{const x=15.3;box(.5,1.1,.5,M(0x2a1a16),x,.55,z);solid(x-.25,z-.25,x+.25,z+.25,false);
+  const head=makeHead(0x888888);head.position.set(x,1.25,z);head.rotation.y=Math.PI/2;scene.add(head);dressHead(head,['',0x3a8a3a,'cap','none','blue',k]);
+  plane(.48,.16,label(SKINS[k].name,'#f2b705',k==='fish'?'owner only':'free'),x-.26,.85,z,-Math.PI/2)});
+function redrawLobby(){drawName();drawCol();drawShop();drawWard()}
+redrawLobby();applyMyLook();
+// out here you can walk anywhere except into the closed restaurant
+function lobbyBlocked(x,z){if(x<-21.8||x>21.8||z<-37.8||z>-10.2)return true;if(z>-22.25&&x>-12.25&&x<12.25)return true;for(const s of LS)if(x>s.x1-.22&&x<s.x2+.22&&z>s.z1-.22&&z<s.z2+.22)return true;return false}
+function placeAtLobby(){rig.position.set(0,0,-29);rig.rotation.y=Math.PI;local.yaw=Math.PI;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
+scene.add(menuMesh);menuMesh.position.set(0,1.55,-23.48);menuMesh.rotation.y=Math.PI;   // the main menu lives on the kiosk by the front door
+
+// ================= items: what everyone sees, and grabbing them with your hands =================
+const itemVis=new Map();
+const trayG=new THREE.Group();trayG.position.set(TRAY.x,1.065,TRAY.z);scene.add(trayG);
+box(1.1,.025,.7,M(0xb3201a),0,0,0,trayG);[[0,.35,1.14,.06],[0,-.35,1.14,.06]].forEach(([x,z,w,d])=>box(w,.05,d,M(0x8e1a14),x,.02,z,trayG));[-.55,.55].forEach(x=>box(.06,.05,.7,M(0x8e1a14),x,.02,0,trayG));
+plane(.5,.17,label('ORDER TRAY','#f2b705','front customer\'s order'),0,.16,-.36,0,trayG);
+function makeItemVis(id,kind){
+  let v;if(kind==='box'){const g=new THREE.Group();box(.32,.32,.32,card,0,.16,0,g);box(.33,.02,.1,M(0xd8c090),0,.325,0,g);scene.add(g);v={g,tint:null}}
+  else{const f=makeFood(kind,scene);f.g.visible=true;f.tint.color.setHex(FOODC[kind][1]);v={g:f.g,tint:f.tint}}
+  v.g.userData.iid=id;v.kind=kind;v.b=0;v.held=-1;return v;
+}
+const iq=new THREE.Quaternion(),io=new THREE.Vector3();
+function holdIn(v,handObj){handObj.getWorldPosition(v.g.position);handObj.getWorldQuaternion(iq);io.set(0,-.03,-.09).applyQuaternion(iq);v.g.position.add(io);v.g.quaternion.copy(iq)}
+function syncItems(dt,kk){
+  const seen=new Set(),now=performance.now();
+  for(const[id,kind,x,y,z,held,hand,b]of S.it||[]){seen.add(id);let v=itemVis.get(id);if(!v){v=makeItemVis(id,kind);itemVis.set(id,v);v.g.position.set(x,y+.06,z)}
+    if(v.b!==b){v.b=b;if(v.tint)v.tint.color.setHex(FOODC[kind][b?2:1])}
+    const mine=local.grab&&local.grab.id===id&&now-local.grab.at<900;   // show it in your hand right away, before the host confirms
+    v.held=mine?net.my:held;v.hand=mine?local.grab.hand:hand;
+    if(v.held<0){v.g.position.x+=(x-v.g.position.x)*kk;v.g.position.y+=(y+.06-v.g.position.y)*kk;v.g.position.z+=(z-v.g.position.z)*kk;v.g.quaternion.identity()}}
+  for(const[id,v]of itemVis)if(!seen.has(id)){scene.remove(v.g);itemVis.delete(id)}
+  for(const v of itemVis.values()){if(v.held<0)continue;
+    if(v.held===net.my)holdIn(v,(v.hand==='l'?myHands.left:myHands.right).g);
+    else{const a=avatars.get(v.held);if(a)holdIn(v,a.hands[v.hand==='l'?0:1].g)}}
+}
+function myHoldId(hand){const e=S&&S.it&&S.it.find(i=>i[5]===net.my&&i[6]===hand);if(e)return e[0];return local.grab&&local.grab.hand===hand&&performance.now()-local.grab.at<900?local.grab.id:null}
+function act(m){if(isHost()){if(m.t==='grab')grabItem(net.my,m.id,m.hand);else dropItem(net.my,m.hand,m.pos)}else send(net.conn,m)}
+function tryGrab(hand){
+  if(!S||S.ph!=='play'||local.mode!=='game'||(local.me&&local.me.out)||myHoldId(hand)!=null)return;
+  (hand==='l'?myHands.left:myHands.right).g.getWorldPosition(v2);
+  let best=null,bd=(myFx().reach?1.8:.32)*Math.max(1,local.scale);for(const[id,v]of itemVis){if(v.held>=0)continue;const d=v.g.position.distanceTo(v2);if(d<bd){bd=d;best=id}}
+  if(best!=null){local.grab={id:best,hand,at:performance.now()};act({t:'grab',id:best,hand})}
+  else if(Math.hypot(v2.x-crate.position.x,v2.z-crate.position.z)<1&&v2.y<1.7)act({t:'grab',id:'crate',hand});
+}
+function tryDrop(hand,pos){
+  if(myHoldId(hand)==null)return;local.grab=null;
+  if(!pos){(hand==='l'?myHands.left:myHands.right).g.getWorldPosition(v2);pos=[r2(v2.x),r2(v2.y),r2(v2.z)]}
+  act({t:'drop',hand,pos});
+}
+// on a screen: click an item to pick it up, click a spot to put it down
+function itemRayHit(){const gs=[...itemVis.values()].filter(v=>v.held<0).map(v=>v.g);if(!gs.length)return null;const h=ray.intersectObjects(gs,true)[0];if(!h)return null;let o=h.object;while(o&&o.userData.iid===undefined)o=o.parent;return o?o.userData.iid:null}
+function deskPoint(){
+  const far=ray.far;ray.far=4;const hits=ray.intersectObjects(scene.children,true);ray.far=far;
+  for(const h of hits){let o=h.object,skip=h.object.isSprite;while(o&&!skip){if(o===rig||o.userData.iid!==undefined)skip=true;o=o.parent}if(!skip)return[r2(h.point.x),r2(h.point.y+.02),r2(h.point.z)]}
+  camera.getWorldPosition(v1);camera.getWorldDirection(fwd);return[r2(v1.x+fwd.x*1.2),1,r2(v1.z+fwd.z*1.2)];
+}
 // ================= apply replicated state to the scene =================
 const custVis=new Map(),tmpC=new THREE.Color();
 const lerpK=dt=>1-Math.exp(-dt*12);
@@ -921,12 +1233,12 @@ const LOOPK={grill:'sizzle',fryer:'bubble',nug:'bubble',oven:'oven',soda:'pour',
 function stopLoops(){for(const s of ST){if(s.loop){s.loop.stop();s.loop=null}s.prevState=null}if(sfx.wind){sfx.wind.stop();sfx.wind=null}}
 function applyState(dt){
   if(!S)return;const k=lerpK(dt),now=performance.now()/1000,kk=isHost()?1:k;
-  S.st.forEach(([state,t,stock],i)=>{const s=ST[i];
-    const key=state+'|'+stock;if(key!==s.key){s.key=key;
+  S.st.forEach(([state,t,stock,occ],i)=>{const s=ST[i];
+    const key=state+'|'+stock+'|'+occ;if(key!==s.key){s.key=key;
       const out=s.stock!==undefined&&stock<=0&&state==='idle';
-      const st={idle:[out?'OUT — get supplies':'ready'+(s.stock!==undefined?' · '+stock+' left':''),out?'#ff5a4a':'#f3e9dc'],cook:['cooking…','#f2b705'],done:['DONE — grab it','#5fd36a'],burnt:['BURNT — clear it','#ff5a4a']}[state];
+      const st=occ?[occ===2?'BURNT — trash it':'DONE — grab it',occ===2?'#ff5a4a':'#5fd36a']:{idle:[out?'OUT — get supplies':'ready'+(s.stock!==undefined?' · '+stock+' left':''),out?'#ff5a4a':'#f3e9dc'],cook:['cooking…','#f2b705'],done:['DONE — grab it','#5fd36a'],burnt:['BURNT — clear it','#ff5a4a']}[state];
       s.tex.draw((g,w,h)=>{g.fillStyle='rgba(15,10,8,.85)';rr(g,0,0,w,h,18);g.fill();g.textAlign='center';g.fillStyle='#f3e9dc';g.font='bold 32px Arial';g.fillText(s.name.toUpperCase(),w/2,40);g.fillStyle=st[1];g.font='bold 25px Arial';g.fillText(st[0],w/2,80)})}
-    s.food.visible=state!=='idle'&&!(s.kind==='oven'&&state==='cook');
+    s.food.visible=state==='cook'&&s.kind!=='oven';
     if(s.glow)s.glow.emissive.setHex(state==='cook'?0xff6a10:0);
     const c=FOODC[s.item],p=state==='cook'?Math.min(1,t/s.cook):1;
     if(state==='burnt')s.tint.color.setHex(c[2]);else s.tint.color.setHex(c[0]).lerp(tmpC.setHex(c[1]),p);
@@ -943,22 +1255,24 @@ function applyState(dt){
     v.g.position.x+=(x-v.g.position.x)*kk;v.g.position.z+=(z-v.g.position.z)*kk;
     v.sd+=Math.hypot(v.g.position.x-ox,v.g.position.z-oz);if(v.sd>.65){v.sd=0;sfx.play('cstep',v.g.position.x,v.g.position.z)}v.g.rotation.y=angLerp(v.g.rotation.y,ry,kk);
     v.g.position.y=state==='wait'?0:Math.abs(Math.sin(now*6))*.04;v.sp.visible=state!=='leave'}
+  syncItems(dt,kk);
   for(const[id,v]of custVis)if(!seen.has(id)){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1);custVis.delete(id)}
   const here=new Set();let me=null;
   for(const p of S.pl){if(p.i===net.my){me=p;continue}here.add(p.i);
     let a=avatars.get(p.i);if(!a){a=makeAvatar(p.i);avatars.set(p.i,a);a.head.position.fromArray(p.h)}
+    const lk=p.lk||['Worker '+(p.i+1),PCOL[p.i%PCOL.length],'cap','none','blue','none'],lkey=lk.join('|');if(a.lk!==lkey){a.lk=lkey;dressAvatar(a,lk)}
     const show=!p.out&&!p.bun;a.head.visible=a.tag.visible=show;a.hands.forEach(h=>h.g.visible=show);
     a.head.position.lerp(v2.fromArray(p.h),k);a.head.quaternion.slerp(q1.fromArray(p.hq),k);a.tag.position.copy(a.head.position);a.tag.position.y+=.36;
     [[p.l,p.lq,p.lc],[p.r,p.rq,p.rc]].forEach(([pos,qt,c],j)=>{const h=a.hands[j];h.g.position.lerp(v2.fromArray(pos),k);h.g.quaternion.slerp(q1.fromArray(qt),k);h.setCurl(c||0)})}
   for(const[id,a]of avatars)if(!here.has(id)){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g));avatars.delete(id)}
   local.me=me?{inv:me.inv?me.inv.split(','):[],out:!!me.out,alone:!!me.al,msg:me.m}:null;
   bunMat.pupil.emissive.setHex(S.h?0xff1a00:0);bunMat.pupil.color.setHex(S.h?0xff2200:0x080808);bun.teeth.visible=!!S.h;bun.smile.visible=!S.h;
-  bun.g.visible=!(S.bc&&S.ow===net.my);
+  const AD=S.ad||{};bun.g.visible=!(S.bc&&S.ow===net.my)&&!AD.bunHide;
   if(local.scare>0)return;
   const[bx,bz,bry,mode]=S.bun;
   if(mode==='wave'&&local.bunMode!=='wave')sfx.play('squeak',bx,bz);local.bunMode=mode;
   if(mode==='walk'){local.bwalkT=(local.bwalkT||0)-dt;if(local.bwalkT<=0){local.bwalkT=.5;sfx.play('cstep',bx,bz)}}
-  bun.g.position.x+=(bx-bun.g.position.x)*kk;bun.g.position.z+=(bz-bun.g.position.z)*kk;bun.g.rotation.y=angLerp(bun.g.rotation.y,bry,kk);bun.g.scale.setScalar(1);
+  bun.g.position.x+=(bx-bun.g.position.x)*kk;bun.g.position.z+=(bz-bun.g.position.z)*kk;bun.g.rotation.y=angLerp(bun.g.rotation.y,bry,kk);bun.g.scale.setScalar(AD.bunBig?1.6:1);
   animBun(mode,dt);
 }
 let walkPh=0;
@@ -980,9 +1294,11 @@ function updateLocalFx(dt){
   if(local.scare>0){local.scare-=dt;bun.head.rotation.set((Math.random()-.5)*.25,(Math.random()-.5)*.25,(Math.random()-.5)*.25)}
   const hunt=S&&S.h&&S.ph==='play',dark=S&&S.bo;
   for(const o of lights){let k=1;if(dark)k=0;else if(local.scare>0)k=1.4;else if(hunt)k=Math.random()<.07?.05:.55+Math.sin(now/90+o.base)*.08;
-    o.l.intensity=o.base*k;o.l.color.setHex(local.scare>0?0xff2010:o.col);o.f.material.emissiveIntensity=k}
+    o.l.intensity=o.base*k;if(local.scare>0)o.l.color.setHex(0xff2010);else if(S&&S.ad&&S.ad.disco)o.l.color.setHSL((now/2400+lights.indexOf(o)*.17)%1,1,.6);else o.l.color.setHex(o.col);o.f.material.emissiveIntensity=k}
+  const see=local.mode==='game'&&((S&&S.ad&&S.ad.fogOff)||myFx().nv);scene.fog.far=see?200:24;hemi.intensity=local.mode==='game'&&myFx().nv?1.6:.55;
+  for(const m of rainbowMats)m.color.setHSL((now/1500)%1,1,.55);
   hallStrip.material.emissiveIntensity=dark?0:hunt&&Math.random()<.1?.1:1;
-  if(!S||local.mode!=='game'){if(sfx.wind){sfx.wind.stop();sfx.wind=null}return}
+  if(!S||local.mode!=='game'){if(sfx.wind){sfx.wind.stop();sfx.wind=null}local.danger=0;dangerM.opacity=0;return}
   if(hunt&&!local.wasHunt)sfx.play('giggle');local.wasHunt=hunt;
   camera.getWorldPosition(v1);const d=Math.hypot(bun.g.position.x-v1.x,bun.g.position.z-v1.z);
   if(S.bun[3]==='run'){local.stepT-=dt;if(local.stepT<=0){local.stepT=.27;sfx.play('bstep',bun.g.position.x,bun.g.position.z)}}
@@ -992,7 +1308,10 @@ function updateLocalFx(dt){
   if(local.ph!==S.ph){if(S.ph==='play')sfx.play('punch');if(S.ph==='over'&&local.ph==='play')sfx.play(S.why==='win'||S.why==='night'?'midnight':'over');local.ph=S.ph}
   if(local.lastX!==undefined){const m=Math.hypot(v1.x-local.lastX,v1.z-local.lastZ);if(m<1){local.walkD=(local.walkD||0)+m;if(local.walkD>.75){local.walkD=0;if(!(local.me&&local.me.out))sfx.play('foot')}}}local.lastX=v1.x;local.lastZ=v1.z;
   if(!sfx.wind)sfx.wind=sfx.loop('wind',-5.3,14,7);if(sfx.wind)sfx.wind.upd();
-  local.heartT-=dt;if(hunt&&d<8&&local.heartT<=0&&!(local.me&&local.me.out)){local.heartT=.4+d*.12;sfx.heart(Math.max(.03,.35-d*.04))}
+  const me=local.me,playing=S.ph==='play'&&me&&!me.out,chased=playing&&S.bun[4]===net.my,alone=playing&&me.alone;
+  const nvOn=myFx().nv,want=nvOn?0:chased?.6:alone?.32:0;local.danger+=(want-local.danger)*Math.min(1,dt*3);
+  local.heartT-=dt;if((chased||alone)&&local.heartT<=0){local.heartT=chased?.42:1.05;sfx.heart(chased?.45:.2);local.beat=1}
+  local.beat=Math.max(0,(local.beat||0)-dt*4);dangerM.opacity=Math.min(.85,local.danger*(1+local.beat*.35));
 }
 
 // ================= security monitor (office) =================
@@ -1003,21 +1322,26 @@ let mapT=0;
 function updateMonitor(dt){mapT-=dt;if(mapT>0||!S)return;mapT=.25;
   mapTex.draw(g=>{g.drawImage(mapBg,0,0);const P=(x,z)=>[(8-x)*10,(18-z)*10];
     for(const c of S.cu){const[x,y]=P(c[1],c[2]);g.fillStyle='#cfd8cf';g.fillRect(x-2,y-2,4,4)}
-    for(const p of S.pl){if(p.out)continue;const[x,y]=P(p.h[0],p.h[2]);g.fillStyle='#'+PCOL[p.i%4].toString(16).padStart(6,'0');g.beginPath();g.arc(x,y,4,0,7);g.fill()}
+    for(const p of S.pl){if(p.out)continue;const[x,y]=P(p.h[0],p.h[2]);g.fillStyle=hex6(pcol(p));g.beginPath();g.arc(x,y,4,0,7);g.fill()}
     if(Math.sin(performance.now()/150)>-.3){const[x,y]=P(S.bun[0],S.bun[1]);g.fillStyle='#ff2a1a';g.beginPath();g.arc(x,y,6,0,7);g.fill()}
     g.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<300;y+=3)g.fillRect(0,y,240,1)});
 }
 
 // ================= HUD (in-world, follows your view) =================
+// a dark shell around your head: the more danger you're in, the darker everything gets
+const dangerM=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,side:THREE.BackSide,depthTest:false,depthWrite:false,fog:false});
+const dangerS=new THREE.Mesh(new THREE.SphereGeometry(.2,16,10),dangerM);dangerS.renderOrder=1000;camera.add(dangerS);
 const hudTex=ctex(1024,300,()=>{});
-const hud=plane(.8,.234,hudTex,0,-.33,-1,0,camera);hud.material.depthTest=false;hud.renderOrder=999;hud.visible=false;
+// the status screen on the kitchen wall (it shows your own status)
+const hudWalls=[[-5.6,2.3,7.88,Math.PI]]   // one status screen, on the kitchen's back wall by the shake machines
+  .map(([x,y,z,ry])=>{const m=plane(2.2,.65,hudTex,x,y,z,ry);box(2.3,.75,.04,M(0x111111),x-Math.sin(ry)*.03,y,z-Math.cos(ry)*.03).rotation.y=ry;m.visible=false;return m});
 let hudKey='';
 const clockStr=t=>{const m=Math.min(SHIFT,t|0),h=6+Math.floor(m/60),mm=String(m%60).padStart(2,'0');return h>=12?'12:'+mm+' AM':h+':'+mm+' PM'};
 const END={night:['Night complete','Clock out. See you tomorrow night.'],win:['You beat all 5 nights!','Mr. Bun is so proud of you.'],fired:['Fired','Midnight came before you served enough orders.'],caught:['Caught','Mr. Bun doesn\'t like it when you\'re alone.']};
 function drawHUD(){
-  hud.visible=local.mode==='game';if(!hud.visible)return;
+  const show=local.mode==='game';for(const m of hudWalls)m.visible=show;if(!show)return;
   const me=local.me,ph=S?S.ph:'wait',m=local.msgT>0?local.msg:(me&&me.msg)||'';
-  const key=[ph,S?.n,S?.why,S?clockStr(S.t):'',S?.sv,me?.inv.join(),me?.out,me?.alone,m,S?.pl.length,local.xr].join('|');
+  const key=[ph,S?.n,S?.why,S?clockStr(S.t):'',S?.sv,me?.inv.join(),me?.out,m,S?.pl.length,local.xr,prof.patties].join('|');
   if(key===hudKey)return;hudKey=key;
   hudTex.draw((g,w,h)=>{
     g.fillStyle='rgba(12,6,5,.78)';rr(g,0,0,w,h,28);g.fill();g.textAlign='center';
@@ -1029,8 +1353,8 @@ function drawHUD(){
     g.fillStyle=S.sv>=S.q?'#5fd36a':'#f3e9dc';g.textAlign='right';g.fillText('Orders '+S.sv+'/'+S.q,w-30,70);
     g.textAlign='left';g.font='40px Arial';
     if(me&&me.out){g.fillStyle='#ff5a4a';g.fillText('You were caught. Watch the others.',30,150)}
-    else{g.fillStyle='#f3e9dc';g.fillText('Hands: '+(me&&me.inv.length?me.inv.map(i=>NAMES[i]).join(', '):'empty'),30,150,w-300);
-      g.textAlign='right';g.font='bold 40px Arial';g.fillStyle=me&&me.alone?'#ff5a4a':'#5fd36a';g.fillText(me&&me.alone?'ALONE':'With people',w-30,150);g.textAlign='left'}
+    else{g.fillStyle='#f2b705';g.fillText('Patties: '+pat(),30,150)}
+
     g.font='bold 36px Arial';
     if(m){g.fillStyle='#f2b705';g.fillText(m,30,240,w-60)}
     else if(net.role==='host'||net.role==='client'){g.fillStyle='#8a7a6c';g.fillText('Room '+net.code+' · '+S.pl.length+' worker'+(S.pl.length>1?'s':''),30,240)}
@@ -1055,7 +1379,7 @@ renderer.setAnimationLoop(()=>{
   else if(net.role==='client'&&local.mode==='game'&&net.conn){net.sendT-=dt;if(net.sendT<=0){net.sendT=.07;send(net.conn,{t:'pose',...myPose()})}}
   local.msgT-=dt;
   if(S)applyState(dt);else if(local.mode!=='calib'){camera.getWorldPosition(v1);bun.g.rotation.y=Math.atan2(v1.x-bun.g.position.x,v1.z-bun.g.position.z);animBun('wave',dt)}
-  updateLocalFx(dt);updateMonitor(dt);updateOwner(dt);updateAim();
+  updateLocalFx(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
   }catch(e){report(e)}
   try{drawHUD()}catch(e){report(e)}
   try{renderer.render(scene,camera)}catch(e){report(e)}
