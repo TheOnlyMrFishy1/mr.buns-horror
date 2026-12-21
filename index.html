@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Night Shift at Mr. Bun's</title>
 <meta name="claude:search" content="A low-poly multiplayer VR horror game for Meta Quest 2, 3 and 3S set in a fast-food restaurant at night. Up to four workers, shown as floating heads and gloved hands, cook burgers, fries, nuggets, pies, shakes and sodas, fetch supplies from the freezer and serve customers while the grinning burger mascot, Mr. Bun, hunts anyone who wanders off alone, moving only when no one is looking. Players host or join a shift from an in-VR menu with a four-letter code, in the style of a mascot survival horror game.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,17 +36,35 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 details{margin-top:18px;color:var(--dim)}summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
 ol{margin:8px 0 0;padding-left:22px}ol li{margin:3px 0}
 small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none;-webkit-user-select:none;user-select:none}
+#stick{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:26px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(242,183,5,.45);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(242,183,5,.55)}
+.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(242,183,5,.6);background:rgba(20,10,8,.55);color:#f2b705;font:bold 15px Arial,sans-serif;width:70px;height:70px;padding:0}
+#tUse{right:calc(28px + env(safe-area-inset-right));bottom:40px;width:96px;height:96px;font-size:20px}
+#tRun{right:calc(140px + env(safe-area-inset-right));bottom:28px}
+#tMic{right:calc(140px + env(safe-area-inset-right));bottom:112px;width:60px;height:60px;font-size:13px}
+#tMic.on{background:rgba(95,211,106,.8);color:#06140a}
+#recs a{color:var(--mus)}
+#tRun.on{background:rgba(242,183,5,.85);color:#1a0b05}
+#tOwn{right:calc(24px + env(safe-area-inset-right));top:20px;border-radius:14px;width:84px;height:46px}
+#tExit{left:calc(20px + env(safe-area-inset-left));top:20px;border-radius:14px;width:76px;height:44px}
+#rotate{position:fixed;inset:0;z-index:6;background:#0b0706;color:#f2b705;display:flex;align-items:center;justify-content:center;font:bold 24px Arial,sans-serif;text-align:center;padding:30px}
+canvas{touch-action:none}
 #ch{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,255,255,.6);z-index:3;pointer-events:none}
 #ch.hot{width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--mus)}
 </style>
 <div id="ch" class="hide"></div>
+<div id="touch" class="hide"><div id="stick"><div id="knob"></div></div><button id="tUse" class="tb">USE</button><button id="tRun" class="tb">RUN</button><button id="tMic" class="tb">MIC</button><button id="tOwn" class="tb hide">OWNER</button><button id="tExit" class="tb hide">EXIT</button></div>
+<div id="rotate" class="hide">Turn your phone sideways to play</div>
 <div id="menu" class="screen">
   <div class="card">
     <div class="sign"><h1>Mr. Bun's</h1><p>Night shift, 6 PM to midnight. Stay near people. Never be alone with him.</p></div>
     <div class="row">
       <button id="vr" class="go" disabled>Checking for VR…</button>
-      <button id="play">Test on this screen</button>
+      <button id="play">Play on phone or computer</button>
     </div>
+    <div class="row"><button id="vcBtn">Turn on voice chat</button></div>
+    <p id="recs" class="stat hide" style="line-height:1.7"></p>
     <p id="vrNote" class="stat" style="color:var(--mus);font-weight:600"></p>
     <details>
       <summary>How to play</summary>
@@ -60,12 +78,17 @@ small{display:block;margin-top:14px;color:#8a7a6c;font-size:13px}
         <li>The security monitor in the manager's office shows where he is.</li>
         <li>Five nights. Serve 5, 10, 15, 20, then 25 orders before midnight to beat each one. Run out of time or all get caught and you replay that night.</li>
         <li>The owner's manager room is next to the nugget fryers. Only the owner and the people they let in can enter. The owner presses Y on the left controller (O on a computer) for the owner menu.</li>
+        <li>Outside, you're in a public lobby with everyone else who's outside: you can see them, hear them and hang out. Press "Start public shift" on the sign out front and everyone outside clocks in together. Want only your friends? Use "Host a private shift" and share the code.</li>
         <li>Before a shift you're outside. Walk into your house next door to set your name and suit color, or the Bun Boutique to spend patties on hats, glasses and gloves. You earn 1 patty for every food you cook. Anyone allowed in the manager room can wear the free all-blue or chrome look from its wardrobe.</li>
+        <li>Move with the left thumbstick. Click the left thumbstick down to sprint (Shift on a keyboard).</li>
+        <li>On a phone: drag the circle on the left to walk, swipe the screen to look around, tap things to use them, and press RUN to sprint.</li>
+        <li>Voice chat: tap "Turn on voice chat" on this page once. You hear people louder the closer they are. Press X on the left controller to mute (M on a keyboard, MIC on a phone).</li>
+        <li>Camera: press B on the right controller to take out a camera. Press B again to leave it on a tripod, again for a camera that follows you, and once more to put it away. Press A to start and stop recording. Videos download when you stop, and they're listed on this page after you leave VR. (C and R on a keyboard.)</li>
         <li>Done for the night? Press the red Leave button next to the trash.</li>
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.08<span id="ownerNote"></span></small>
+    <small>Version 1.12<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -259,6 +282,7 @@ function makeBun(){
   return{g,head:h.head,teeth:h.teeth,smile:h.smile,arms,legs};
 }
 const bun=makeBun();
+const bunRedMats=[];bun.g.traverse(o=>{if(o.isMesh&&o.material.color&&o.material.color.getHex()===0xb3201a&&!bunRedMats.includes(o.material))bunRedMats.push(o.material)});
 const spare=bunHead(scene);spare.smile.visible=false;spare.head.position.set(2.3,2.2,12.2);spare.head.rotation.y=Math.atan2(-2.3,-2.2); // on a storage shelf, facing the door
 const HOME={x:-6.2,z:-20.4};
 
@@ -400,6 +424,7 @@ const sfx={ctx:null,lx:0,lz:0,rx:1,rz:0,
       laugh:()=>[0,.3,.6,.9].forEach((d,i)=>{T(120-i*8,.24,'sawtooth',.16,85,{delay:d,maxD:18});N(.2,.12,600,{delay:d,maxD:18})}),
       breath:()=>{N(1,.16,520,{ft:'bandpass',q:1.2,maxD:6});N(1.2,.12,380,{ft:'bandpass',q:1.2,delay:1.1,maxD:6})},
       dread:()=>{T(55,4,'sine',.2,49);T(58.5,4,'sine',.14,52);N(3,.05,200)},
+      party:()=>{for(let i=0;i<6;i++)N(.08,.35,3000,{ft:'bandpass',q:2,delay:i*.09+Math.random()*.05});[523,659,784,1046,1318].forEach((f,i)=>T(f,.35,'triangle',.13,null,{delay:.5+i*.1}));T(1568,.9,'triangle',.12,null,{delay:1.05})},
       scream:()=>{N(1.5,.9,3000);T(520,1.3,'sawtooth',.35,80);T(780,1.1,'square',.12,120)}})[k]?.()},
   heart(v){this.tone(52,.16,'sine',v);this.tone(48,.16,'sine',v*.8,null,{delay:.19})},
   // continuous sounds (cooking, freezer wind) that get louder as you walk up
@@ -435,7 +460,7 @@ function blocked(x,z){if(local.mode==='menu')return lobbyBlocked(x,z);if(x<-7.8|
 
 // ================= networking (PeerJS). One player's headset runs the game ("host"), but the host is just a normal worker:
 // if they leave or crash, a randomly picked player takes over with the latest game state and everyone reconnects.
-const net={role:'none',peer:null,conns:new Map(),conn:null,code:'',my:0,nextId:1,sendT:0,ready:false};
+const net={pub:false,pubN:1,role:'none',peer:null,conns:new Map(),conn:null,code:'',my:0,nextId:1,sendT:0,ready:false};
 const send=(c,o)=>{try{if(c&&c.open)c.send(o)}catch(e){}};
 const bcast=o=>{for(const c of net.conns.values())send(c,o)};
 const isHost=()=>net.role==='host'||net.role==='solo';
@@ -451,9 +476,9 @@ function hostStart(){
 // open the room under its code; when taking over, wait for the old host's id to free up
 function openRoom(takeover,tries){
   let peer;try{peer=net.peer=new Peer('mrbun-'+net.code.toLowerCase(),{debug:0})}catch(e){if(!takeover)status('Multiplayer isn\'t available here. Solo still works.');return}
-  peer.on('open',()=>{if(net.peer!==peer)return;net.ready=true;if(takeover)hudMsg('You are hosting now. Everyone is reconnecting…',5);else status('Ready! Tell your friends the code.')});
-  peer.on('error',e=>{if(net.peer!==peer)return;
-    if(e.type==='unavailable-id'){try{peer.destroy()}catch(_){}if(takeover){if(tries<40)setTimeout(()=>{if(net.role==='host')openRoom(true,tries+1)},1500)}else{net.code=makeCode();menu3.code=net.code;openRoom(false,0)}}
+  peer.on('open',()=>{if(net.peer!==peer)return;net.ready=true;if(takeover)hudMsg('You are hosting now. Everyone is reconnecting…',5);else if(net.pub){menu3.pubMsg='';drawMenu()}else status('Ready! Tell your friends the code.')});
+  voiceAttach(peer);peer.on('error',e=>{if(net.peer!==peer)return;
+    if(e.type==='unavailable-id'){try{peer.destroy()}catch(_){}if(takeover){if(tries<40)setTimeout(()=>{if(net.role==='host')openRoom(true,tries+1)},1500)}else if(net.pub){const n=net.pubN;setTimeout(()=>{if(net.pub)pubJoin(n)},300+Math.random()*900)}else{net.code=makeCode();menu3.code=net.code;openRoom(false,0)}}
     else if(!net.ready&&!takeover)status('Multiplayer problem ('+e.type+'). Solo still works.')});
   peer.on('connection',conn=>{let id=-1;
     conn.on('data',d=>{if(id>=0)return onHostData(id,d);if(net.peer!==peer||!d||d.t!=='hello')return;
@@ -463,7 +488,7 @@ function openRoom(takeover,tries){
       if(!back&&count>=limit){send(conn,{t:'full',n:limit});setTimeout(()=>conn.close(),400);return}
       if(!back&&d.oc&&count>=MAXP)setTimeout(()=>{if(sim.owner<0&&net.conns.get(id)===conn){send(conn,{t:'full',n:MAXP});setTimeout(()=>conn.close(),400)}},8000);   // claimed to be the owner but couldn't prove it
       id=back?+d.prev:net.nextId++;net.conns.set(id,conn);if(!back)addPlayer(id);const np=sim.players.get(id);np.pending=false;np.dev=String(d.dev||'');
-      np.nonce=Math.random().toString(36).slice(2)+Date.now().toString(36);send(conn,{t:'welcome',you:id,code:net.code,nonce:np.nonce});
+      np.nonce=Math.random().toString(36).slice(2)+Date.now().toString(36);send(conn,{t:'welcome',you:id,code:net.code,nonce:np.nonce,ph:sim.phase});
       if(!back){msgAll('A new worker clocked in');sfxAll('punch')}if(local.mode==='menu')drawMenu()});
     conn.on('close',()=>{if(id<0||!net.conns.has(id))return;net.conns.delete(id);const who=nameOf(id);dropPlayer(id);msgAll(who+' left');if(local.mode==='menu')drawMenu();checkAllOut()});
   });
@@ -479,15 +504,23 @@ function tryJoin(code,prev,n){
   try{net.peer?.destroy()}catch(e){}
   let peer;try{peer=net.peer=new Peer({debug:0})}catch(e){status('Multiplayer isn\'t available here.');return}
   peer.on('open',()=>{if(net.peer!==peer)return;const c=peer.connect('mrbun-'+code.toLowerCase(),{serialization:'json'});net.conn=c;
-    c.on('open',()=>send(c,{t:'hello',dev:DEV,prev,oc:!!ownerKey}));c.on('data',onClientData);
+    c.on('open',()=>send(c,{t:'hello',dev:DEV,prev,oc:!!ownerKey}));c.on('data',d=>{if(net.conn===c)onClientData(d)});   // ignore stragglers from a connection we already left
     c.on('close',()=>{if(net.conn!==c)return;hostLost()})});
-  peer.on('error',e=>{if(net.peer!==peer)return;
+  voiceAttach(peer);peer.on('error',e=>{if(net.peer!==peer)return;
     if(prev!=null){if(n<25)setTimeout(()=>{if(net.role==='client'&&local.mode==='game'&&net.peer===peer)tryJoin(code,prev,n+1)},2000);else leaveGame('Couldn\'t reconnect after the host left.')}
+    else if(net.pub){if(e.type==='peer-unavailable'){const n=net.pubN;setTimeout(()=>{if(net.pub&&net.peer===peer)pubHost(n)},Math.random()*600)}else setTimeout(()=>{if(net.pub&&net.peer===peer)pubJoin(net.pubN)},3000)}   // nobody hosts this public lobby yet: host it
     else status(e.type==='peer-unavailable'?'No shift found with code '+code+'.':'Connection problem ('+e.type+').')});
 }
+// ---- public lobbies: everyone outside the restaurant shares lobby PUB1 (or PUB2, PUB3... when one is full or mid-shift).
+// The first person there hosts it; if they leave, the next person to look for it takes over.
+function pubJoin(n=1,checked=false){if(!window.Peer||n>20)return;resetNet();net.pub=true;net.pubN=n;net.pubChecked=checked;net.role='client';net.code='PUB'+n;menu3.pubMsg='Finding a public lobby…';drawMenu();tryJoin(net.code,null,0)}
+function pubHost(n){resetNet();net.pub=true;net.pubN=n;net.role='host';net.code='PUB'+n;addPlayer(0);sim.phase='lobby';openRoom(false,0)}
+function pubBegin(night){if(!isHost()||!net.pub||sim.phase!=='lobby')return;sim.night=Math.max(1,Math.min(5,night|0||1));simReset();enterPlay()}
+function pubStart(){if(isHost())pubBegin(menu3.night);else send(net.conn,{t:'startpub',n:menu3.night})}
 // the host disappeared: the chosen player takes over, everyone else reconnects to them
 function hostLost(){
-  if(net.role!=='client')return;net.heard=performance.now()+8000;   // give the reconnect time before checking again
+  if(net.role!=='client')return;net.heard=performance.now()+8000;
+  if(net.pub&&local.mode==='menu'){pubJoin(1);return}   // the street lobby's host left: find (or become) the new one   // give the reconnect time before checking again
   if(local.mode!=='game'||!S){leaveGame('Lost connection to the host.');return}
   const snap=S,oldHost=snap.hid;net.conn=null;
   const others=snap.pl.filter(p=>p.i!==oldHost);
@@ -500,6 +533,7 @@ function onHostData(id,d){
   if(d.t==='pose'){for(const k of['h','hq','f','l','lq','r','rq','lc','rc'])if(d[k]!==undefined)p[k]=d[k]}
   else if(d.t==='use')handleUse(id,String(d.tid||''));
   else if(d.t==='next'){if(sim.phase==='over')simNext()}
+  else if(d.t==='startpub')pubBegin(+d.n);
   else if(d.t==='look'){p.rawLook=d.lk;const lk=cleanLook(d.lk,id);if(lk)p.look=lk}
   else if(d.t==='grab')grabItem(id,d.id,d.hand);
   else if(d.t==='drop')dropItem(id,d.hand==='l'?'l':'r',d.pos);
@@ -508,7 +542,8 @@ function onHostData(id,d){
 }
 let S=null;
 function onClientData(d){
-  if(d.t==='welcome'){net.heard=performance.now();net.my=d.you;setTimeout(applyMyLook,300);if(local.mode!=='game')enterPlay();else hudMsg('Reconnected!',3);if(ownerKey&&d.nonce)ownerSign('mrbun-owner:'+d.nonce).then(sig=>send(net.conn,{t:'owner',sig})).catch(()=>{})}
+  if(d.t==='welcome'){if(net.pub&&local.mode==='menu'&&d.ph&&d.ph!=='lobby'){pubJoin(net.pubN+1);return}   // that public lobby is busy with a shift: try the next one
+    net.heard=performance.now();net.my=d.you;setTimeout(applyMyLook,300);if(net.pub&&local.mode==='menu'){menu3.pubMsg='';drawMenu()}else if(local.mode!=='game')enterPlay();else hudMsg('Reconnected!',3);if(ownerKey&&d.nonce)ownerSign('mrbun-owner:'+d.nonce).then(sig=>send(net.conn,{t:'owner',sig})).catch(()=>{})}
   else if(d.t==='state'){S=d.s;net.heard=performance.now()}
   else if(d.t==='sfx')sfx.play(d.k,d.x,d.z);
   else if(d.t==='scare'){if(d.id===net.my)scareLocal()}
@@ -518,7 +553,9 @@ function onClientData(d){
   else if(d.t==='kicked')leaveGame('The manager sent you home.');
   else if(d.t==='banned')leaveGame('You are banned from this shift.');
   else if(d.t==='tp')teleportMe(+d.x||0,+d.z||0);
+  else if(d.t==='ev')runEv(String(d.k));
   else if(d.t==='coin')addPatties(Math.max(0,Math.min(1000,+d.n||0)));
+  else if(d.t==='full'&&net.pub&&local.mode==='menu')pubJoin(net.pubN+1);
   else if(d.t==='full'){const m='That shift is full ('+(d.n||8)+' workers).';if(local.mode==='game')leaveGame(m);else{net.conn=null;net.role='none';status(m)}}
 }
 function sfxAll(k,x,z){sfx.play(k,x,z);bcast({t:'sfx',k,x,z})}
@@ -701,7 +738,7 @@ function simStep(dt){
   if(sim.admin.pattyRain){sim.rainT=(sim.rainT||0)+dt;if(sim.rainT>=10){sim.rainT=0;for(const q of sim.players.values())payTo(q.id,5);}}   // patty rain: 5 for everyone every 10 s
   if(sim.phase!=='play'){simCustomers(dt);return}
   if(!sim.admin.clockStop)sim.t+=dt;if(sim.t>=SHIFT){simEnd('fired');return}
-  simWaves(dt);simCustomers(dt);simStations(dt);simBun(dt);
+  {const cf=sim.admin.custFreeze?0:dt;simWaves(cf);simCustomers(cf)}simStations(dt);simBun(dt);
 }
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function buildState(){
@@ -712,7 +749,7 @@ function buildState(){
     st:sim.st.map((s,i)=>{const o=onStation(i);return[s.state,r2(s.t),s.stock,o?(o.b?2:1):0]}),
     it:sim.items.map(it=>[it.id,it.kind,r2(it.x),r2(it.y),r2(it.z),it.held,it.hand,it.b]),
     cu:sim.customers.map(c=>[c.id,r2(c.x),r2(c.z),r2(c.ry),c.order.join(','),c.state]),
-    pl:[...sim.players.values()].map(p=>({i:p.id,h:p.h,hq:p.hq,l:p.l,lq:p.lq,r:p.r,rq:p.rq,lc:p.lc,rc:p.rc,lk:p.look||null,inv:p.inv.join(','),out:p.out?1:0,bun:p.id===sim.owner&&sim.admin.bunCtl?1:0,al:p.alone?1:0,m:p.msgT>0?p.msg:''}))};
+    pl:[...sim.players.values()].map(p=>({i:p.id,h:p.h,hq:p.hq,l:p.l,lq:p.lq,r:p.r,rq:p.rq,lc:p.lc,rc:p.rc,lk:p.look||null,pe:p.id===net.my?(net.peer&&net.peer.id):(net.conns.get(p.id)&&net.conns.get(p.id).peer),inv:p.inv.join(','),out:p.out?1:0,bun:p.id===sim.owner&&sim.admin.bunCtl?1:0,al:p.alone?1:0,m:p.msgT>0?p.msg:''}))};
 }
 
 // ================= local player =================
@@ -729,11 +766,13 @@ function updateMovement(dt){
   if(local.mode!=='game'&&local.mode!=='menu')return;
   if(local.xr){const s=renderer.xr.getSession();if(!s)return;
     for(const src of s.inputSources){const gp=src.gamepad;if(!gp)continue;const ax=gp.axes[2]||0,ay=gp.axes[3]||0;
-      if(src.handedness==='left'&&Math.hypot(ax,ay)>.15){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();const fx=myFx();if(fx.freeze)return;const sp=2*dt*(fx.speed||(S&&S.ad&&S.ad.allSpeed)?2:1);move((fwd.x*-ay-fwd.z*ax)*sp,(fwd.z*-ay+fwd.x*ax)*sp)}
+      if(src.handedness==='left'){const st=!!(gp.buttons[3]&&gp.buttons[3].pressed);if(st&&!local.stickHeld)local.sprint=true;local.stickHeld=st;if(Math.hypot(ax,ay)<.15)local.sprint=false}   // click the stick to sprint, until you stop
+      if(src.handedness==='left'&&Math.hypot(ax,ay)>.15){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();const fx=myFx();if(fx.freeze)return;const sp=2.4*dt*(local.sprint?1.75:1)*(fx.speed||(S&&S.ad&&S.ad.allSpeed)?2:1);move((fwd.x*-ay-fwd.z*ax)*sp,(fwd.z*-ay+fwd.x*ax)*sp)}
       if(src.handedness==='right'){if(Math.abs(ax)>.7&&!local.snapHeld){snap(-Math.sign(ax)*Math.PI/6);local.snapHeld=true}if(Math.abs(ax)<.3)local.snapHeld=false}}
   }else{
-    const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
-    const fx=myFx();if((f||r)&&!fx.freeze){const y=local.yaw,sp=2.4*dt*(fx.speed||(S&&S.ad&&S.ad.allSpeed)?2:1)/Math.hypot(f,r);move((-Math.sin(y)*f+Math.cos(y)*r)*sp,(-Math.cos(y)*f-Math.sin(y)*r)*sp)}
+    let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    const J=local.joy&&Math.hypot(local.joy.x,local.joy.y)>.12?local.joy:null;if(J){f=-J.y;r=J.x}   // phone joystick
+    const fx=myFx();if((f||r)&&!fx.freeze){const y=local.yaw,sp=2.8*dt*(keys.ShiftLeft||keys.ShiftRight||local.tRun?1.75:1)*(J?Math.min(1,Math.hypot(f,r)):1)*(fx.speed||(S&&S.ad&&S.ad.allSpeed)?2:1)/Math.hypot(f,r);move((-Math.sin(y)*f+Math.cos(y)*r)*sp,(-Math.cos(y)*f-Math.sin(y)*r)*sp)}
   }
 }
 // ---- T-pose height check: the first thing you do in VR ----
@@ -767,6 +806,7 @@ function updateCalib(dt){
 }
 function updateHands(dt){
   if(local.xr){const s=renderer.xr.getSession();if(s)for(const src of s.inputSources){const h=myHands[src.handedness],gp=src.gamepad;if(src.handedness==='left'&&gp&&gp.buttons[5]){const y=gp.buttons[5].pressed;if(y&&!local.yHeld)toggleOwn();local.yHeld=y}
+    if(gp){const bt=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);if(src.handedness==='left'){const x=bt(4);if(x&&!local.xHeld)toggleMic();local.xHeld=x}else if(src.handedness==='right'){const a=bt(4),b=bt(5);if(a&&!local.aHeld)toggleRec();local.aHeld=a;if(b&&!local.bHeld)cycleCam();local.bHeld=b}}
     if(h&&gp){const hk=src.handedness==='left'?'l':'r',sq=!!(gp.buttons[1]&&gp.buttons[1].pressed);local.sq=local.sq||{};if(sq&&!local.sq[hk])tryGrab(hk);if(!sq&&local.sq[hk])tryDrop(hk);local.sq[hk]=sq;
       h.c=Math.max(gp.buttons[0]?.value||0,gp.buttons[1]?.value||0);h.setCurl(h.c);if(h.c>.85&&!h.fist&&local.mode==='game')sfx.play('glove');h.fist=h.c>.85?true:h.c<.5?false:h.fist}}}
   else for(const h of Object.values(myHands)){h.c=Math.max(0,h.c-dt*4);h.setCurl(h.c)}
@@ -785,7 +825,8 @@ function status(s){menu3.status=s;drawMenu()}
 function drawMenu(){
   const m=menu3,B=[];const btn=(x,y,w,h,lab,fn,o={})=>B.push({x,y,w,h,lab,fn,...o});
   if(m.view==='main'){btn(212,165,100,80,'<',()=>{m.night=Math.max(1,m.night-1);drawMenu()},{off:m.night<=1});btn(712,165,100,80,'>',()=>{m.night=Math.min(unlocked,m.night+1);drawMenu()},{off:m.night>=unlocked});
-    btn(212,275,600,95,'Play solo',startSolo,{go:1});btn(212,390,600,95,'Host a shift',()=>{resetNet();addPlayer(0);hostStart()});btn(212,505,600,95,'Join a shift',()=>{resetNet();m.view='join';m.typed='';status('')})}
+    const here=net.pub&&S&&!m.pubMsg?S.pl.length:0;
+    btn(212,262,600,82,here?'Start public shift ('+here+' here)':'Finding public lobby…',pubStart,{go:1,off:!here});btn(212,352,600,82,'Play solo',startSolo);btn(212,442,600,82,'Host a private shift',()=>{resetNet();addPlayer(0);hostStart()});btn(212,532,600,82,'Join a private shift',()=>{resetNet();m.view='join';m.typed='';status('')})}
   else if(m.view==='host'){btn(212,560,290,96,'Start shift',hostBegin,{go:1,off:!net.ready});btn(522,560,290,96,'Back',backToMain)}
   else if(m.view==='join'){const cols=8,kw=100,kh=76,gap=12,x0=(1024-(cols*kw+(cols-1)*gap))/2;
     [...KEYS].forEach((ch,i)=>btn(x0+(i%cols)*(kw+gap),255+Math.floor(i/cols)*(kh+gap),kw,kh,ch,()=>typeKey(ch),{key:1}));
@@ -795,14 +836,14 @@ function drawMenu(){
     g.fillStyle='#140a08';rr(g,0,0,w,h,36);g.fill();g.strokeStyle='#f2b705';g.lineWidth=8;rr(g,6,6,w-12,h-12,32);g.stroke();
     g.textAlign='center';g.fillStyle='#f2b705';g.font='bold 76px Arial Black, Arial, sans-serif';g.fillText({main:"MR. BUN'S",host:'HOSTING NIGHT '+m.night,join:'JOIN A SHIFT'}[m.view],w/2,m.view==='main'?100:110);
     g.fillStyle='#f3e9dc';g.font='32px Arial';
-    if(m.view==='main'){g.fillStyle='#f3e9dc';g.font='30px Arial';g.fillText(myLook()[0]+'  ·  '+pat()+' patties',w/2,640);g.fillStyle='#f2b705';g.font='bold 46px Arial';g.fillText('NIGHT '+m.night,w/2,205);g.fillStyle='#bfae9c';g.font='26px Arial';g.fillText('Serve '+QUOTA[m.night-1]+' orders · '+unlocked+' of 5 unlocked',w/2,240)}
+    if(m.view==='main'){g.fillStyle='#f3e9dc';g.font='30px Arial';g.fillText(myLook()[0]+'  ·  '+pat()+' patties',w/2,655);if(!m.status&&net.pub){g.fillStyle='#bfae9c';g.font='26px Arial';g.fillText(m.pubMsg||('Public lobby '+net.code+' · everyone out here can see and hear you'),w/2,700,w-80)}g.fillStyle='#f2b705';g.font='bold 46px Arial';g.fillText('NIGHT '+m.night,w/2,205);g.fillStyle='#bfae9c';g.font='26px Arial';g.fillText('Serve '+QUOTA[m.night-1]+' orders · '+unlocked+' of 5 unlocked',w/2,240)}
     if(m.view==='host'){g.fillText('Room code',w/2,180);g.fillStyle='#f2b705';g.font='bold 120px Arial Black, Arial';g.fillText(m.code||'····',w/2,315);
       g.fillStyle='#f3e9dc';g.font='36px Arial';g.fillText('Workers clocked in: '+Math.max(1,sim.players.size)+' of '+(sim.owner>=0?OWNER_MAXP:MAXP),w/2,410);
       g.font='28px Arial';g.fillStyle='#bfae9c';g.fillText('Friends open this site, pick Join a shift and type the code.',w/2,470,w-80)}
     if(m.view==='join')for(let i=0;i<4;i++){g.strokeStyle='#5a3a30';g.lineWidth=4;rr(g,322+i*100,145,84,84,12);g.stroke();g.fillStyle='#f2b705';g.font='bold 60px Arial';g.fillText(m.typed[i]||'',364+i*100,208)}
     B.forEach((b,i)=>{const hov=i===m.hover&&!b.off;g.fillStyle=b.off?'#2a1f1c':hov?'#ffd34d':b.go?'#f2b705':b.key?'#2a1a16':'#3a2420';rr(g,b.x,b.y,b.w,b.h,b.key?12:48);g.fill();
       g.fillStyle=b.off?'#6a5a50':(b.go||hov)?'#1a0b05':'#f3e9dc';g.font='bold '+(b.key?44:40)+'px Arial';g.fillText(b.lab,b.x+b.w/2,b.y+b.h/2+15)});
-    if(m.status){g.fillStyle='#f2b705';g.font='30px Arial';g.fillText(m.status,w/2,m.view==='main'?680:705,w-80)}
+    if(m.status){g.fillStyle='#f2b705';g.font='30px Arial';g.fillText(m.status,w/2,m.view==='main'?700:705,w-80)}
   });
 }
 function typeKey(ch){if(menu3.typed.length<4){menu3.typed+=ch;drawMenu()}sfx.play('beep')}
@@ -810,19 +851,19 @@ function connectTyped(){if(menu3.typed.length===4)joinStart(menu3.typed)}
 function menuRayHit(){const h=ray.intersectObject(menuMesh)[0];if(!h||!h.uv)return null;const x=h.uv.x*1024,y=(1-h.uv.y)*768;return{i:menu3.btns.findIndex(b=>!b.off&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h),d:h.distance}}
 function lobbyClick(){const p=panelHit(),m=menuRayHit();if(p&&p.i>=0&&(!m||m.i<0||p.d<=m.d))return panelPress(p);menuClick()}
 function menuClick(){const h=menuRayHit();if(h&&h.i>=0){if(!menu3.btns[h.i].key)sfx.play('click');try{menu3.btns[h.i].fn()}catch(e){report(e)}}}
-function backToMain(){resetNet();menu3.view='main';status('')}
+function backToMain(){resetNet();menu3.view='main';status('');pubJoin(1)}
 function startSolo(){resetNet();net.role='solo';addPlayer(0);sim.night=menu3.night;simReset();enterPlay()}
 function hostBegin(){if(!net.ready)return;if(!sim.players.has(0))addPlayer(0);sim.night=menu3.night;simReset();enterPlay()}
 function setScale(k){local.scale=k;rig.scale.setScalar(k)}
 function setBase(k){local.base=k;setScale(k)}
 function myFx(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
-function updateSize(){if(local.mode!=='game')return;const f=myFx(),t=(local.base||1)*(f.size==='giant'?1.3:f.size==='tiny'?.5:1);if(Math.abs(local.scale-t)>1e-3)setScale(t)}
+function updateSize(){if(local.mode!=='game')return;const f=myFx(),sz=f.size&&f.size!=='normal'?f.size:(S&&S.ad&&S.ad.allSize)||'normal',meBun=S&&S.bc&&S.ow===net.my,t=(local.base||1)*(sz==='giant'?1.3:sz==='tiny'?.5:1)*(meBun?2.14/1.6:1);if(Math.abs(local.scale-t)>1e-3)setScale(t)}
 function enterPlay(){if(!local.xr)setBase(NPC_EYE/1.6);local.mode='game';menuMesh.visible=false;hudKey='';placeAtSpawn();setMyColor();if(!local.xr){$('ch').classList.remove('hide');lockMouse()}}
-function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtLobby();redrawLobby();if(local.xr)$('ch').classList.add('hide');else $('ch').classList.remove('hide');status(note)}
+function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtLobby();redrawLobby();if(!net.pub&&net.role==='none')setTimeout(()=>{if(local.mode==='menu'&&net.role==='none')pubJoin(1)},performance.now()-(local.pubLeft||-1e9)<3000?4500:300);if(local.xr)$('ch').classList.add('hide');else $('ch').classList.remove('hide');status(note)}
 function clearVisuals(){for(const v of itemVis.values())scene.remove(v.g);itemVis.clear();local.grab=null;for(const v of custVis.values()){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1)}custVis.clear();for(const a of avatars.values()){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g))}avatars.clear()}
-function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();if(typeof ownHand!=='undefined')ownHand.visible=false;stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
+function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();if(typeof ownHand!=='undefined')ownHand.visible=false;stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{pub:false,role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
 function handOff(){if(net.role==='host'&&net.conns.size){S=buildState();bcast({t:'state',s:S});bcast({t:'migrate'})}const old=net.peer;net.peer=null;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},400)}
-function leaveGame(note=''){sfx.play('leave');
+function leaveGame(note=''){sfx.play('leave');if(net.pub)local.pubLeft=performance.now();
   if(net.role==='host')handOff();
   resetNet();setMyColor();openMenu(note);
 }
@@ -846,17 +887,18 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(local.mode==='menu'&&menu3.view==='join'){const ch=e.key.toUpperCase();if(ch.length===1&&KEYS.includes(ch))typeKey(ch);else if(e.key==='Backspace'){menu3.typed=menu3.typed.slice(0,-1);drawMenu()}else if(e.key==='Enter')connectTyped()}
   if(local.mode==='menu'&&e.key==='Escape'&&!local.xr){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}
   if((e.code==='KeyO'||e.code==='KeyY')&&local.mode==='game')toggleOwn();
+  if(local.mode==='game'||local.mode==='menu'){if(e.code==='KeyC')cycleCam();if(e.code==='KeyR')toggleRec();if(e.code==='KeyM')toggleMic()}
   if(e.code==='KeyE'&&(local.mode==='game'||local.mode==='menu')){ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}});
 addEventListener('keyup',e=>keys[e.code]=false);
 const cv=renderer.domElement;let drag=null;
-cv.addEventListener('pointerdown',e=>{if(local.xr)return;
+cv.addEventListener('pointerdown',e=>{if(local.xr||e.pointerType==='touch')return;
   if(local.mode!=='game'&&local.mode!=='menu')return;drag={m:0};
   if(document.pointerLockElement===cv){ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use();drag=null}});
 function setMouse(e){local.mouse.x=e.clientX/innerWidth*2-1;local.mouse.y=-(e.clientY/innerHeight)*2+1}
-addEventListener('pointermove',e=>{if(local.xr)return;if(local.mode!=='game'&&local.mode!=='menu')return;
+addEventListener('pointermove',e=>{if(local.xr||e.pointerType==='touch')return;if(local.mode!=='game'&&local.mode!=='menu')return;
   if(document.pointerLockElement===cv){if(Math.abs(e.movementX)<250&&Math.abs(e.movementY)<250)look(e.movementX,e.movementY)}
   else if(drag&&e.buttons&1){drag.m+=Math.abs(e.movementX)+Math.abs(e.movementY);look(e.movementX,e.movementY)}});
-addEventListener('pointerup',()=>{if(drag&&drag.m<6&&(local.mode==='game'||local.mode==='menu')){lockMouse();ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}drag=null});
+addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;if(drag&&drag.m<6&&(local.mode==='game'||local.mode==='menu')){lockMouse();ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}drag=null});
 function lockMouse(){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
 function look(dx,dy){local.yaw-=dx*.0024;local.pitch=Math.max(-1.3,Math.min(1.3,local.pitch-dy*.0024));rig.rotation.y=local.yaw;camera.rotation.x=local.pitch}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
@@ -930,7 +972,8 @@ const ped=new THREE.Group();ped.position.set(10.4,0,-3);scene.add(ped);
 cyl(.25,.35,1.05,8,M(0x2a1a12),0,.52,0,ped);cyl(.32,.32,.05,8,M(0xf2b705),0,1.06,0,ped);
 const ownPed=panelMesh(own,.6,.6);ownPed.rotation.order='YXZ';ownPed.rotation.y=-Math.PI/2;ownPed.rotation.x=-.45;ownPed.position.set(0,1.38,0);ped.add(ownPed);
 plane(.9,.3,label('OWNER MENU','#f2b705','or press Y anywhere'),0,1.98,0,-Math.PI/2,ped);solid(10.05,-3.35,10.75,-2.65,false);
-const OPAGES=[['me','ME'],['bun','MR. BUN'],['world','RESTAURANT'],['cust','CUSTOMERS'],['game','GAME'],['money','PATTIES'],['players','PLAYERS']];
+const OPAGES=[['me','ME'],['bun','MR. BUN'],['world','RESTAURANT'],['cust','CUSTOMERS'],['game','GAME'],['money','PATTIES'],['fun','FUN'],['scare','SCARE'],['players','PLAYERS']];
+const OMSG=['Get back to work!','Great job, team!','Mr. Bun is watching...','Someone is alone...','Party time!','Shift ends soon!'];
 const SZ={normal:'Normal',giant:'Giant',tiny:'Tiny'};
 function ownBtns(){
   const B=[];if(!amOwner())return B;const A=S.ad||{},play=S.ph==='play';let k=0;
@@ -963,6 +1006,18 @@ function ownBtns(){
     add('Amount: '+amt,()=>{own.amt={10:100,100:1000,1000:10}[amt]},{go:1});add('Give everyone '+amt,()=>adm('give',{id:-1,n:amt}),{go:1});
     tog('Patty rain',A.pattyRain,flip('pattyRain'));tog('Double pay',A.dblPay,flip('dblPay'));
     S.pl.filter(p=>p.i!==net.my).slice(0,10).forEach(p=>add('Give '+pname(p),()=>adm('give',{id:p.i,n:amt}),{fs:32}));
+  }else if(pg==='fun'){own.mi=own.mi||0;
+    tog('Mr. Bun dances',A.dance,flip('dance'));tog('Rainbow Mr. Bun',A.rainbow,flip('rainbow'));
+    tog('Customers are Mr. Bun',A.custBun,flip('custBun'));tog('Freeze customers',A.custFreeze,flip('custFreeze'));
+    tog('Invisible me',A.ghostMe,flip('ghostMe'));add('Everyone: '+({normal:'normal size',giant:'GIANT',tiny:'tiny'}[A.allSize||'normal']),()=>adm('allsize'),{on:(A.allSize||'normal')!=='normal'});
+    add('Confetti for everyone',()=>adm('ev','confetti'),{go:1});add('Bring everyone to me',()=>adm('bringall'));
+    add('Msg: '+OMSG[own.mi],()=>{own.mi=(own.mi+1)%OMSG.length},{fs:28});add('Send message',()=>adm('say',own.mi),{go:1});
+  }else if(pg==='scare'){
+    add('Jumpscare everyone',()=>adm('ev','jump'),{danger:1});add('Blackout (5 sec)',()=>adm('ev','dark'));
+    add('Ghost Mr. Bun',()=>adm('ev','ghost'));add('Shadow men',()=>adm('ev','shade'));
+    add('Bloody writing',()=>adm('ev','write'));add('Customers stare',()=>adm('ev','stare'));
+    add('Whispers',()=>adm('ev','whisper'));add('Music box',()=>adm('ev','music'));
+    add('Evil laugh',()=>adm('ev','laugh'));add('Screen glitch',()=>adm('ev','glitch'));
   }else if(pg==='game'){
     add('Win this night',()=>adm('win'),{off:!play,go:1});add('Lose this night',()=>adm('lose'),{off:!play,danger:1});
     add('Restart this night',()=>adm('restart'));add('Jump to night '+(S.n%5+1),()=>adm('night'));
@@ -1031,8 +1086,12 @@ function runAdmin(pid,act,arg){
     case'home':{const b=sim.bun;b.target=-1;b.wait=0;b.path=findPath(b.x,b.z,HOME.x,HOME.z);break}
     case'give':{const n=[10,100,1000].includes(+(arg&&arg.n))?+arg.n:0,id=+(arg&&arg.id);if(!n)break;
       for(const q of sim.players.values())if(id===-1?q.id!==pid:q.id===id){payTo(q.id,n);msgTo(q,'The owner gave you '+n+' patties!')}break}
+    case'ev':{const k=String(arg);if(!EVK.includes(k))break;for(const q of sim.players.values()){if(q.id===pid&&k!=='confetti')continue;if(q.id===net.my)runEv(k);else send(net.conns.get(q.id),{t:'ev',k})}break}
+    case'say':{const t=OMSG[+arg];if(t)msgAll('OWNER: '+t,5);break}
+    case'allsize':A.allSize={normal:'giant',giant:'tiny',tiny:'normal'}[A.allSize||'normal'];break;
+    case'bringall':for(const q of sim.players.values())if(q.id!==pid)bringPlayer(q,pid);break;
     case'lights':A.lights=!A.lights;break;case'cust':if(sim.phase==='play')spawnCustomer();break;
-    case'tog':{const key=String(arg);if(['bunHide','pet','bunBig','disco','clockStop','fogOff','fastCook','noBurn','infStock','allInv','allSpeed','rush','noCust','easy','pattyRain','dblPay'].includes(key))A[key]=!A[key];break}
+    case'tog':{const key=String(arg);if(['bunHide','pet','bunBig','disco','clockStop','fogOff','fastCook','noBurn','infStock','allInv','allSpeed','rush','noCust','easy','pattyRain','dblPay','dance','rainbow','custBun','custFreeze','ghostMe'].includes(key))A[key]=!A[key];break}
     case'bunspd':A.bunSpd={normal:'fast',fast:'slow',slow:'normal'}[A.bunSpd||'normal'];break;
     case'summon':if(me&&!A.bunCtl){const b=sim.bun,n=nearestOpen(cellI(me.h[0]+me.f[0]*1.5,me.h[2]+me.f[2]*1.5));b.x=GX0+((n%GW)+.5)*CS;b.z=GZ0+(((n/GW)|0)+.5)*CS;b.path=[];b.target=-1;b.wait=3}break;
     case'cust5':for(let i=0;i<5;i++)if(sim.phase==='play')spawnCustomer();break;
@@ -1174,7 +1233,8 @@ function redrawLobby(){drawName();drawCol();drawShop();drawWard()}
 redrawLobby();applyMyLook();
 // out here you can walk anywhere except into the closed restaurant
 function lobbyBlocked(x,z){if(x<-21.8||x>21.8||z<-37.8||z>-10.2)return true;if(z>-22.25&&x>-12.25&&x<12.25)return true;for(const s of LS)if(x>s.x1-.22&&x<s.x2+.22&&z>s.z1-.22&&z<s.z2+.22)return true;return false}
-function placeAtLobby(){rig.position.set(0,0,-29);rig.rotation.y=Math.PI;local.yaw=Math.PI;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
+function placeAtLobby(){rig.position.set((Math.random()-.5)*9,0,-28.5-Math.random()*2.5);   // spread out, so people in the public lobby don't spawn inside each other
+  rig.rotation.y=Math.PI;local.yaw=Math.PI;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
 scene.add(menuMesh);menuMesh.position.set(0,1.55,-23.48);menuMesh.rotation.y=Math.PI;   // the main menu lives on the kiosk by the front door
 
 // ================= items: what everyone sees, and grabbing them with your hands =================
@@ -1236,7 +1296,7 @@ function makeCustomerVis(id,order){
     const lines=items.length>2?[items.slice(0,2),items.slice(2)]:[items];lines.forEach((l,k)=>c.fillText(l.map(i=>NAMES[i]).join(' + '),w/2,lines.length>1?60+k*48:88))});
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,fog:false}));sp.scale.set(.66,.39,1);sp.position.y=2.08;g.add(sp);
   g.userData.tid='cu:'+id;scene.add(g);targets.push(g);
-  return{g,sp,hd};
+  return{g,sp,hd,hdOrig:[...hd.children]};
 }
 const LOOPK={grill:'sizzle',fryer:'bubble',nug:'bubble',oven:'oven',soda:'pour',shake:'blend'};
 function stopLoops(){for(const s of ST){if(s.loop){s.loop.stop();s.loop=null}s.prevState=null}if(sfx.wind){sfx.wind.stop();sfx.wind=null}}
@@ -1264,20 +1324,22 @@ function applyState(dt){
     v.g.position.x+=(x-v.g.position.x)*kk;v.g.position.z+=(z-v.g.position.z)*kk;
     v.sd+=Math.hypot(v.g.position.x-ox,v.g.position.z-oz);if(v.sd>.65){v.sd=0;sfx.play('cstep',v.g.position.x,v.g.position.z)}v.g.rotation.y=angLerp(v.g.rotation.y,ry,kk);
     {let ty=0;if(local.stare>0){camera.getWorldPosition(sv3);ty=Math.max(-1.5,Math.min(1.5,wrapA(Math.atan2(sv3.x-v.g.position.x,sv3.z-v.g.position.z)-v.g.rotation.y)))}v.hd.rotation.y+=(ty-v.hd.rotation.y)*Math.min(1,dt*6)}   // when they stare, they ALL look at you
-    v.g.position.y=state==='wait'?0:Math.abs(Math.sin(now*6))*.04;v.sp.visible=state!=='leave'}
+    v.g.position.y=state==='wait'?0:Math.abs(Math.sin(now*6))*.04;
+    {const cb=!!(S.ad&&S.ad.custBun);if(cb!==!!v.cb){v.cb=cb;if(cb&&!v.bh){v.bh=bunHead(v.hd);v.bh.head.scale.setScalar(.5);v.bh.head.position.y=-.1;v.bh.teeth.visible=false}v.hdOrig.forEach(o=>o.visible=!cb);if(v.bh)v.bh.head.visible=cb}}v.sp.visible=state!=='leave'}
   syncItems(dt,kk);
   for(const[id,v]of custVis)if(!seen.has(id)){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1);custVis.delete(id)}
   const here=new Set();let me=null;
   for(const p of S.pl){if(p.i===net.my){me=p;continue}here.add(p.i);
     let a=avatars.get(p.i);if(!a){a=makeAvatar(p.i);avatars.set(p.i,a);a.head.position.fromArray(p.h)}
     const lk=p.lk||['Worker '+(p.i+1),PCOL[p.i%PCOL.length],'cap','none','blue','none'],lkey=lk.join('|');if(a.lk!==lkey){a.lk=lkey;dressAvatar(a,lk)}
-    const show=!p.out&&!p.bun;a.head.visible=a.tag.visible=show;a.hands.forEach(h=>h.g.visible=show);
+    const show=!p.out&&!p.bun&&!(S.ad&&S.ad.ghostMe&&p.i===S.ow);a.head.visible=a.tag.visible=show;a.hands.forEach(h=>h.g.visible=show);
     a.head.position.lerp(v2.fromArray(p.h),k);a.head.quaternion.slerp(q1.fromArray(p.hq),k);a.tag.position.copy(a.head.position);a.tag.position.y+=.36;
     [[p.l,p.lq,p.lc],[p.r,p.rq,p.rc]].forEach(([pos,qt,c],j)=>{const h=a.hands[j];h.g.position.lerp(v2.fromArray(pos),k);h.g.quaternion.slerp(q1.fromArray(qt),k);h.setCurl(c||0)})}
   for(const[id,a]of avatars)if(!here.has(id)){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g));avatars.delete(id)}
   local.me=me?{inv:me.inv?me.inv.split(','):[],out:!!me.out,alone:!!me.al,msg:me.m}:null;
   bunMat.pupil.emissive.setHex(S.h?0xff1a00:0);bunMat.pupil.color.setHex(S.h?0xff2200:0x080808);bun.teeth.visible=!!S.h;bun.smile.visible=!S.h;
-  const AD=S.ad||{};bun.g.visible=!(S.bc&&S.ow===net.my)&&!AD.bunHide;
+  const AD=S.ad||{};const meBun=!!(S.bc&&S.ow===net.my);bun.g.visible=!AD.bunHide;bun.head.visible=!meBun;   // as Mr. Bun you see your own body and arms, just not the inside of your head
+  for(const m of bunRedMats)if(AD.rainbow)m.color.setHSL((performance.now()/1400)%1,.9,.5);else m.color.setHex(0xb3201a);
   if(local.scare>0)return;
   const[bx,bz,bry,mode]=S.bun;
   if(mode==='wave'&&local.bunMode!=='wave')sfx.play('squeak',bx,bz);local.bunMode=mode;
@@ -1286,6 +1348,13 @@ function applyState(dt){
   animBun(mode,dt);
 }
 let walkPh=0;
+// when the owner is Mr. Bun, his arms reach for wherever the owner's hands are
+const armDown=new THREE.Vector3(0,-1,0),armV=new THREE.Vector3(),armS=new THREE.Vector3(),armQ=new THREE.Quaternion();
+function bunArms(){const ow=S.pl.find(p=>p.i===S.ow);if(!ow)return;bun.g.updateWorldMatrix(true,false);bun.g.getWorldQuaternion(armQ).invert();
+  [[0,-1,'left','l'],[1,1,'right','r']].forEach(([i,s,hk,pk])=>{
+    if(ow.i===net.my)myHands[hk].g.getWorldPosition(armV);else if(ow[pk])armV.fromArray(ow[pk]);else return;
+    armS.set(s*.36,1.6,0);bun.g.localToWorld(armS);armV.sub(armS);if(armV.lengthSq()<1e-4)return;armV.applyQuaternion(armQ).normalize();
+    bun.arms[i].quaternion.setFromUnitVectors(armDown,armV)})}
 function animBun(mode,dt){
   const run=mode==='run',moving=mode==='walk'||run,now=performance.now()/1000;walkPh+=moving?dt*(run?14:7):0;const s=Math.sin(walkPh),sw=run?.95:.5;
   bun.legs[0].rotation.x=moving?s*sw:0;bun.legs[1].rotation.x=moving?-s*sw:0;
@@ -1295,6 +1364,10 @@ function animBun(mode,dt){
   camera.getWorldPosition(sv3);const ly=run?0:Math.max(-1.3,Math.min(1.3,wrapA(Math.atan2(sv3.x-bun.g.position.x,sv3.z-bun.g.position.z)-bun.g.rotation.y)));
   local.bunLook=(local.bunLook||0)+(ly-(local.bunLook||0))*Math.min(1,dt*3);   // his head turns to watch you
   bun.head.rotation.set(run?.15:0,local.bunLook,mode==='hunt'?Math.sin(now*.8)*.35:0);
+  const AD=(S&&S.ad)||{};
+  if(AD.dance&&!run){const t=now*7;bun.arms[0].rotation.set(0,0,-2.5-Math.sin(t)*.45);bun.arms[1].rotation.set(0,0,2.5+Math.sin(t+1.5)*.45);bun.legs[0].rotation.x=Math.sin(t)*.35;bun.legs[1].rotation.x=-Math.sin(t)*.35;bun.g.position.y=Math.abs(Math.sin(t))*.12;bun.head.rotation.z=Math.sin(t*.5)*.35}
+  else bun.g.position.y=0;
+  if(S&&S.bc)bunArms();
 }
 function scareLocal(){
   local.scare=1.6;camera.getWorldPosition(v1);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
@@ -1308,7 +1381,7 @@ function updateLocalFx(dt){
   for(const o of lights){let k=.68;const nearBun=Math.hypot(o.l.position.x-bun.g.position.x,o.l.position.z-bun.g.position.z)<4.5;
     if(dark||local.dark>0)k=0;else if(local.scare>0)k=1.4;else if(hunt)k=Math.random()<.07?.05:.45+Math.sin(now/90+o.base)*.08;else if(nearBun&&local.mode==='game'&&Math.random()<.15)k=.06;else if(Math.random()<.004)k=.1;
     o.l.intensity=o.base*k;if(local.scare>0)o.l.color.setHex(0xff2010);else if(S&&S.ad&&S.ad.disco)o.l.color.setHSL((now/2400+lights.indexOf(o)*.17)%1,1,.6);else o.l.color.setHex(o.col);o.f.material.emissiveIntensity=k}
-  const see=local.mode==='game'&&((S&&S.ad&&S.ad.fogOff)||myFx().nv);scene.fog.far=see?200:17;hemi.intensity=local.mode==='game'?(myFx().nv?1.6:.36):.5;
+  const see=local.mode==='game'&&((S&&S.ad&&S.ad.fogOff)||myFx().nv);scene.fog.far=see?200:22;hemi.intensity=local.mode==='game'?(myFx().nv?1.6:.36):.5;
   for(const m of rainbowMats)m.color.setHSL((now/1500)%1,1,.55);
   hallStrip.material.emissiveIntensity=dark||local.dark>0?0:hunt&&Math.random()<.1?.1:1;
   if(!S||local.mode!=='game'){if(sfx.wind){sfx.wind.stop();sfx.wind=null}local.danger=0;dangerM.opacity=0;return}
@@ -1382,6 +1455,11 @@ const SCARES=[
   {n:2,w:3,f:writeWall},
   {n:3,w:2,alone:1,f:lightsOutJump},
 ];
+// owner-menu events, sent to everyone
+const EVK=['confetti','jump','dark','ghost','shade','write','stare','whisper','music','laugh','glitch'];
+function runEv(k){if(k==='confetti'){local.confT=6;return}if(local.mode!=='game')return;const sc=i=>{try{SCARES[i].f()}catch(e){report(e)}};
+  switch(k){case'jump':scareLocal();break;case'dark':local.dark=5;sfx.play('dark');break;case'ghost':sc(3);break;case'shade':sc(7);break;case'write':writeWall();break;
+    case'stare':local.stare=6;sfx.play('dread');break;case'whisper':sc(0);break;case'music':sc(5);break;case'laugh':sfx.play('laugh',bun.g.position.x,bun.g.position.z);break;case'glitch':local.glitch=3;sfx.play('static');break}}
 function fireScary(n,alone){const ok=SCARES.filter(s=>s.n<=n&&(!s.alone||alone));let r=Math.random()*ok.reduce((a,s)=>a+s.w,0);for(const s of ok){r-=s.w;if(r<=0){try{s.f()}catch(e){report(e)}return}}}
 function updateScary(dt){
   local.dark=Math.max(0,(local.dark||0)-dt);local.glitch=Math.max(0,(local.glitch||0)-dt);local.stare=Math.max(0,(local.stare||0)-dt);
@@ -1398,6 +1476,36 @@ function updateScary(dt){
   // when he's close and you're alone, you can hear him breathing
   if(alone&&Math.hypot(bun.g.position.x-sv3.x,bun.g.position.z-sv3.z)<5){local.brT=(local.brT||0)-dt;if(local.brT<=0){local.brT=2.6;sfx.play('breath',bun.g.position.x,bun.g.position.z)}}
 }
+
+// ================= "YOU SURVIVED" screen with confetti, when a night is beaten =================
+const survTex=ctex(1024,576,()=>{}),survM=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.9),new THREE.MeshBasicMaterial({map:survTex,transparent:true,fog:false,depthTest:false}));
+survM.renderOrder=10;survM.visible=false;scene.add(survM);
+const CONF=320,confM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.05,.03),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false}),CONF);
+confM.visible=false;confM.frustumCulled=false;scene.add(confM);
+const confP=[],CCOL=[0xf2b705,0xff4a4a,0x4a8fd8,0x5fd36a,0xff8ac8,0xffffff,0xb35cff],cm4=new THREE.Matrix4(),cq=new THREE.Quaternion(),ce=new THREE.Euler(),cs=new THREE.Vector3(1,1,1),cp=new THREE.Vector3();
+for(let i=0;i<CONF;i++){confP.push({x:0,y:0,z:0,vy:0,ph:Math.random()*7,rx:Math.random()*7,ry:Math.random()*7,sp:2+Math.random()*4});confM.setColorAt(i,new THREE.Color(pick(CCOL)))}
+function confSpawn(c,i,top){c.x=sv3.x+(Math.random()-.5)*6;c.z=sv3.z+(Math.random()-.5)*6;c.y=top?sv3.y+.8+Math.random()*1.6:sv3.y+Math.random()*2.6;c.vy=.5+Math.random()*.7}
+function showSurvive(){
+  const win=S.why==='win',out=local.me&&local.me.out;
+  survTex.draw((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(14,8,6,.88)';rr(g,8,8,w-16,h-16,40);g.fill();g.strokeStyle='#f2b705';g.lineWidth=10;rr(g,8,8,w-16,h-16,40);g.stroke();
+    g.textAlign='center';g.fillStyle='#f2b705';g.font='bold 120px Impact, Arial Black, Arial';g.fillText(out?'THE CREW SURVIVED':'YOU SURVIVED',w/2,170,w-80);
+    g.fillStyle='#f3e9dc';g.font='bold 50px Arial';g.fillText(win?'ALL 5 NIGHTS! Mr. Bun\'s is safe... for now.':'Night '+S.n+' is over',w/2,262,w-80);
+    g.font='40px Arial';g.fillStyle='#bfae9c';g.fillText('Orders served: '+S.sv+' of '+S.q+(out?'  ·  you got caught':''),w/2,340,w-80);
+    g.fillStyle='#5fd36a';g.font='bold 42px Arial';g.fillText((local.xr?'Pull the trigger':'Click')+' to '+(win?'start over at Night 1':'start Night '+(S.n+1)),w/2,470,w-80)});
+  camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+  survM.position.set(sv3.x+fwd.x*1.7,sv3.y+.05,sv3.z+fwd.z*1.7);survM.lookAt(sv3.x,sv3.y+.05,sv3.z);survM.visible=true;
+  confP.forEach((c,i)=>confSpawn(c,i,false));confM.visible=true;sfx.play('party')}
+function hideSurvive(){survM.visible=false;confM.visible=false}
+function updateSurvive(dt){
+  const on=local.mode==='game'&&S&&S.ph==='over'&&(S.why==='night'||S.why==='win');
+  if(on&&!survM.visible)showSurvive();else if(!on&&survM.visible)hideSurvive();
+  local.confT=Math.max(0,(local.confT||0)-dt);   // the owner's "confetti for everyone"
+  if(local.confT>0&&!confM.visible){camera.getWorldPosition(sv3);confP.forEach((c,i)=>confSpawn(c,i,false));confM.visible=true;sfx.play('party')}
+  if(!on&&local.confT<=0&&confM.visible)confM.visible=false;
+  if(!confM.visible)return;camera.getWorldPosition(sv3);const t=performance.now()/1000;
+  confP.forEach((c,i)=>{c.y-=c.vy*dt;c.x+=Math.sin(t*1.3+c.ph)*dt*.25;if(c.y<sv3.y-1.7)confSpawn(c,i,true);
+    ce.set(c.rx+t*c.sp,c.ry+t*c.sp*.7,0);cq.setFromEuler(ce);cp.set(c.x,c.y,c.z);cm4.compose(cp,cq,cs);confM.setMatrixAt(i,cm4)});
+  confM.instanceMatrix.needsUpdate=true}
 
 // ================= security monitor (office) =================
 const mapBg=document.createElement('canvas');mapBg.width=160;mapBg.height=400;{const g=mapBg.getContext('2d');g.fillStyle='#06120a';g.fillRect(0,0,160,400);
@@ -1460,22 +1568,140 @@ renderer.setAnimationLoop(()=>{
   try{
   if(sfx.ctx){camera.getWorldPosition(v1);camera.getWorldDirection(fwd);sfx.listen(v1,fwd)}
   updateCalib(dt);updateSize();updateMovement(dt);updateHands(dt);
-  if(isHost()){const p=sim.players.get(net.my);if(p&&local.mode==='game')Object.assign(p,myPose());simStep(dt);S=buildState();
+  if(isHost()){const p=sim.players.get(net.my);if(p&&(local.mode==='game'||local.mode==='menu'))Object.assign(p,myPose());simStep(dt);S=buildState();
     net.sendT-=dt;if(net.sendT<=0&&net.conns.size){net.sendT=.08;bcast({t:'state',s:S})}}
-  else if(net.role==='client'&&local.mode==='game'&&S&&net.heard&&performance.now()-net.heard>5000)hostLost();   // heard nothing from the host for 5 s: they're gone
-  else if(net.role==='client'&&local.mode==='game'&&net.conn){net.sendT-=dt;if(net.sendT<=0){net.sendT=.07;send(net.conn,{t:'pose',...myPose()})}}
+  else if(net.role==='client'&&(local.mode==='game'||(net.pub&&local.mode==='menu'))&&S&&net.heard&&performance.now()-net.heard>5000)hostLost();   // heard nothing from the host for 5 s: they're gone
+  else if(net.role==='client'&&(local.mode==='game'||local.mode==='menu')&&net.conn){net.sendT-=dt;if(net.sendT<=0){net.sendT=.07;send(net.conn,{t:'pose',...myPose()})}}
   local.msgT-=dt;
+  if(net.pub&&local.mode==='menu'&&S&&S.ph==='play')enterPlay();   // someone started the public shift: everyone outside goes in
   if(S)applyState(dt);else if(local.mode!=='calib'){camera.getWorldPosition(v1);bun.g.rotation.y=Math.atan2(v1.x-bun.g.position.x,v1.z-bun.g.position.z);animBun('wave',dt)}
-  updateLocalFx(dt);updateScary(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
+  updateLocalFx(dt);updateScary(dt);updateSurvive(dt);updateVoice(dt);updateRecCam(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
   }catch(e){report(e)}
-  try{drawHUD()}catch(e){report(e)}
+  try{drawHUD();updateTouchUI()}catch(e){report(e)}
   try{renderer.render(scene,camera)}catch(e){report(e)}
 });
 bun.g.position.set(HOME.x,0,HOME.z);
 camera.position.set(0,1.6,0);rig.position.set(0,0,1.2);
 
+// ================= phone controls: joystick, drag to look, tap to use =================
+const TOUCH=matchMedia('(pointer: coarse)').matches||(('ontouchstart' in window)&&navigator.maxTouchPoints>0);
+if(TOUCH)renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));   // phones run smoother at a lower resolution
+local.joy=null;local.tRun=false;
+const stick=$('stick'),knob=$('knob');let stickId=null,sc={x:0,y:0},lookT=null;
+function moveStick(t){let dx=t.clientX-sc.x,dy=t.clientY-sc.y;const R=60,d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}knob.style.transform='translate('+dx+'px,'+dy+'px)';local.joy={x:dx/R,y:dy/R}}
+function stopRun(){local.tRun=false;$('tRun').classList.remove('on')}
+stick.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];stickId=t.identifier;const r=stick.getBoundingClientRect();sc={x:r.left+r.width/2,y:r.top+r.height/2};moveStick(t)},{passive:false});
+cv.addEventListener('touchstart',e=>{if(local.xr)return;e.preventDefault();if(lookT)return;const t=e.changedTouches[0];lookT={id:t.identifier,x:t.clientX,y:t.clientY,m:0,t:performance.now()}},{passive:false});
+addEventListener('touchmove',e=>{if(local.xr)return;for(const t of e.changedTouches){
+  if(t.identifier===stickId)moveStick(t);
+  else if(lookT&&t.identifier===lookT.id){const dx=t.clientX-lookT.x,dy=t.clientY-lookT.y;lookT.m+=Math.abs(dx)+Math.abs(dy);lookT.x=t.clientX;lookT.y=t.clientY;if(local.mode==='game'||local.mode==='menu')look(dx*1.4,dy*1.4)}}},{passive:false});
+function endTouch(e){for(const t of e.changedTouches){
+  if(t.identifier===stickId){stickId=null;knob.style.transform='';local.joy=null;stopRun()}
+  else if(lookT&&t.identifier===lookT.id){if(lookT.m<14&&performance.now()-lookT.t<450)tapAt(t.clientX,t.clientY);lookT=null}}}
+addEventListener('touchend',endTouch);addEventListener('touchcancel',endTouch);
+// tap on something to use it: a station, a food item, a menu button, a customer...
+function tapAt(x,y){if(local.mode!=='game'&&local.mode!=='menu')return;ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},camera);myHands.right.c=1;use()}
+const tbtn=(id,fn)=>$(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn()},{passive:false});
+tbtn('tUse',()=>{ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()});
+tbtn('tRun',()=>{local.tRun=!local.tRun;$('tRun').classList.toggle('on',local.tRun)});
+tbtn('tOwn',()=>toggleOwn());tbtn('tMic',()=>toggleMic());
+tbtn('tExit',()=>{if(local.mode==='menu'){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}});
+function updateTouchUI(){if(!TOUCH)return;const on=!local.xr&&(local.mode==='game'||local.mode==='menu');
+  $('touch').classList.toggle('hide',!on);$('rotate').classList.toggle('hide',!on||innerHeight<=innerWidth);if(!on)return;
+  $('tOwn').classList.toggle('hide',!(local.mode==='game'&&amOwner()));$('tExit').classList.toggle('hide',local.mode!=='menu');$('tMic').classList.toggle('on',!!(VC.mic&&!VC.muted))}
+
+// ================= recording camera (B = camera, A = record) =================
+const REC={mode:'off',mr:null,chunks:[],files:[],acc:0,start:0,pv:0};
+const recCv=document.createElement('canvas');recCv.width=960;recCv.height=540;
+let recR=null;   // a second renderer just for the camera, made the first time you use it
+const recCam=new THREE.PerspectiveCamera(70,16/9,.05,80);recCam.layers.enable(5);scene.add(recCam);
+camera.layers.enable(6);dangerS.layers.set(6);   // the dark "danger" bubble around your eyes stays out of videos
+const setLayer=(o,l)=>o.traverse(m=>m.layers.set(l));
+// your own head, only visible to the recording camera
+const selfHead=makeHead(PCOL[0]);scene.add(selfHead);setLayer(selfHead,5);
+function dressSelf(){const lk=myLook(),k=lk.join('|');if(k===selfHead.userData.lk)return;selfHead.userData.lk=k;dressHead(selfHead,lk);setLayer(selfHead,5)}
+// the camera itself: a black box with a lens, a red light, and a little screen on the back
+const camG=new THREE.Group();camG.visible=false;scene.add(camG);
+box(.15,.095,.055,M(0x1a1a1a),0,0,0,camG);{const l=cyl(.032,.034,.05,10,M(0x2c2c2c),0,0,-.05,camG);l.rotation.x=Math.PI/2;const gl=cyl(.024,.024,.004,10,new THREE.MeshBasicMaterial({color:0x223a5a}),0,0,-.076,camG);gl.rotation.x=Math.PI/2}
+const recDot=ico(.009,new THREE.MeshBasicMaterial({color:0x550000}),.055,.034,-.03,camG,1);
+const pvCv=document.createElement('canvas');pvCv.width=256;pvCv.height=144;const pvTex=new THREE.CanvasTexture(pvCv);pvTex.colorSpace=THREE.SRGBColorSpace;
+const pvM=new THREE.Mesh(new THREE.PlaneGeometry(.13,.073),new THREE.MeshBasicMaterial({map:pvTex,fog:false}));pvM.position.z=.029;camG.add(pvM);
+const camLabTex=ctex(256,64,()=>{}),camLab=new THREE.Mesh(new THREE.PlaneGeometry(.2,.05),new THREE.MeshBasicMaterial({map:camLabTex,transparent:true,fog:false}));camLab.position.set(0,.085,.03);camG.add(camLab);
+const CAMNAME={hand:'IN HAND',tripod:'TRIPOD',follow:'FOLLOW'};
+function drawCamLab(){const t=REC.mr?Math.floor((performance.now()-REC.start)/1000):0;
+  camLabTex.draw((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(10,6,5,.8)';rr(g,0,0,w,h,14);g.fill();g.textAlign='center';g.font='bold 30px Arial';
+    if(REC.mr){g.fillStyle='#ff3a2a';g.fillText('\u25cf REC '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),w/2,43)}else{g.fillStyle='#f3e9dc';g.fillText(CAMNAME[REC.mode]+' \u00b7 A: rec',w/2,43,w-16)}})}
+function cycleCam(){const nx={off:'hand',hand:'tripod',tripod:'follow',follow:'off'}[REC.mode];
+  if(nx==='off'&&REC.mr)recStop();REC.mode=nx;camG.visible=nx!=='off';sfx.play('click');
+  if(nx==='hand'){dressSelf();if(!recR){try{recR=new THREE.WebGLRenderer({canvas:recCv,antialias:false});recR.setPixelRatio(1);recR.setSize(960,540,false)}catch(e){report(e)}}}
+  hudMsg({hand:'Camera in your hand. B = tripod, A = record',tripod:'Camera left on a tripod. B = follow mode',follow:'Camera follows you. B = put it away',off:'Camera put away'}[nx],3);drawCamLab()}
+function pickMime(){for(const m of['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return''}
+function toggleRec(){if(REC.mr){recStop();return}if(REC.mode==='off')cycleCam();if(!recR||!window.MediaRecorder){hudMsg('Recording isn\'t supported here.');return}
+  try{const vs=recCv.captureStream(30),tr=[...vs.getVideoTracks()];if(sfx.ctx){if(!REC.aud){REC.aud=sfx.ctx.createMediaStreamDestination();sfx.out.connect(REC.aud)}tr.push(...REC.aud.stream.getAudioTracks())}
+    const mime=pickMime(),mr=new MediaRecorder(new MediaStream(tr),mime?{mimeType:mime,videoBitsPerSecond:4e6}:undefined);REC.chunks=[];REC.ext=mime.includes('mp4')?'mp4':'webm';
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};mr.onstop=saveRec;mr.start(1000);REC.mr=mr;REC.start=performance.now();recDot.material.color.setHex(0xff1a10);sfx.play('beep');hudMsg('Recording...',2)}catch(e){report(e)}
+  drawCamLab()}
+function recStop(){if(!REC.mr)return;try{REC.mr.stop()}catch(e){}REC.mr=null;recDot.material.color.setHex(0x550000);sfx.play('beep');drawCamLab()}
+function saveRec(){const blob=new Blob(REC.chunks,{type:REC.ext==='mp4'?'video/mp4':'video/webm'});if(!blob.size)return;
+  const d=new Date(),name='Mr Buns '+d.toISOString().slice(0,10)+' '+String(d.getHours()).padStart(2,'0')+'-'+String(d.getMinutes()).padStart(2,'0')+'-'+String(d.getSeconds()).padStart(2,'0')+'.'+REC.ext;
+  const url=URL.createObjectURL(blob);REC.files.push({name,url});showRecs();
+  try{const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  hudMsg('Video saved! It\'s also on the start page when you leave VR.',4)}
+function showRecs(){const el=$('recs');if(!el)return;el.classList.toggle('hide',!REC.files.length);
+  el.innerHTML='<b>Your videos</b> (they disappear when you close this page):<br>'+REC.files.map(f=>'<a href="'+f.url+'" download="'+f.name+'">'+f.name+'</a>').join('<br>')}
+function updateRecCam(dt){if(REC.mode==='off'||!recR)return;
+  if(REC.mode==='hand'){const g=myHands.right.g;g.updateWorldMatrix(true,false);camG.position.set(0,.06,-.06).applyMatrix4(g.matrixWorld);g.getWorldQuaternion(camG.quaternion)}
+  else if(REC.mode==='follow'){camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+    v2.set(sv3.x-fwd.x*1.8,sv3.y+.55,sv3.z-fwd.z*1.8);if(!REC.fInit){camG.position.copy(v2);REC.fInit=1}camG.position.lerp(v2,Math.min(1,dt*3));camG.lookAt(sv3);camG.rotateY(Math.PI)}   // lookAt points +z at you; the lens is -z
+  if(REC.mode!=='follow')REC.fInit=0;
+  REC.acc+=dt;if(REC.acc<1/30)return;REC.acc=0;
+  camG.updateWorldMatrix(true,false);camG.getWorldPosition(recCam.position);camG.getWorldQuaternion(recCam.quaternion);
+  dressSelf();camera.getWorldPosition(selfHead.position);camera.getWorldQuaternion(selfHead.quaternion);selfHead.visible=true;
+  const sh=camG.visible;camG.visible=false;   // don't film the camera itself
+  try{recR.render(scene,recCam)}catch(e){report(e)}camG.visible=sh;
+  if(++REC.pv%3===0){const g=pvCv.getContext('2d');g.drawImage(recCv,0,0,256,144);if(REC.mr&&Math.floor(performance.now()/500)%2){g.fillStyle='#ff2a1a';g.beginPath();g.arc(18,18,8,0,7);g.fill()}pvTex.needsUpdate=true}
+  if(REC.mr&&REC.pv%30===0)drawCamLab()}
+
+// ================= voice chat: talk to the people near you =================
+const VC={mic:null,src:null,gain:null,dest:null,muted:false,calls:new Map(),checkT:0};
+function vcGraph(){if(VC.dest||!sfx.ctx)return;const c=sfx.ctx;VC.gain=c.createGain();VC.gain.gain.value=0;VC.dest=c.createMediaStreamDestination();VC.gain.connect(VC.dest)}
+function vcGain(){if(VC.gain)VC.gain.gain.value=VC.mic&&!VC.muted?1:0;drawMic()}
+async function vcEnable(){sfx.init();vcGraph();if(VC.mic)return true;
+  try{VC.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});VC.src=sfx.ctx.createMediaStreamSource(VC.mic);VC.src.connect(VC.gain);VC.muted=false;sv('mrbun-vc',1);vcGain();vcBtnText();return true}
+  catch(e){vcBtnText();return false}}
+function toggleMic(){if(!VC.mic){vcEnable().then(ok=>{hudMsg(ok?'Mic on. Press X (or M) to mute.':'Your mic is blocked. Allow the microphone for this site.',4)});return}
+  VC.muted=!VC.muted;vcGain();hudMsg(VC.muted?'Mic muted':'Mic on',2);sfx.play(VC.muted?'tick':'click')}
+function vcBtnText(){const b=$('vcBtn');if(b)b.textContent=VC.mic?'Voice chat: ON':'Turn on voice chat'}
+function voiceAttach(peer){peer.on('call',call=>{vcGraph();try{call.answer(VC.dest?VC.dest.stream:undefined)}catch(e){}vcHook(call,call.metadata&&call.metadata.pid)})}
+function vcHook(call,pid){const e={call,pid:+pid,at:performance.now()};VC.calls.set(call.peer,e);
+  call.on('stream',st=>{if(e.pn||!sfx.ctx)return;const c=sfx.ctx;e.a=new Audio();e.a.srcObject=st;e.a.muted=true;e.a.play().catch(()=>{});   // Chrome needs the stream "played" before Web Audio can hear it
+    e.s=c.createMediaStreamSource(st);e.pn=c.createPanner();e.pn.panningModel='HRTF';e.pn.distanceModel='linear';e.pn.refDistance=3;e.pn.maxDistance=26;e.pn.rolloffFactor=1;
+    e.s.connect(e.pn).connect(sfx.out)});
+  call.on('close',()=>vcDrop(call.peer,e));call.on('error',()=>vcDrop(call.peer,e))}
+function vcDrop(k,only){const e=VC.calls.get(k);if(!e||(only&&e!==only))return;VC.calls.delete(k);try{e.s&&e.s.disconnect();e.pn&&e.pn.disconnect();e.a&&(e.a.srcObject=null);e.call.close()}catch(_){}}
+const setP=(p,x,y,z)=>{if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z}else p.setPosition(x,y,z)};
+function updateVoice(dt){
+  micSp.visible=!!local.xr&&(local.mode==='game'||local.mode==='menu');
+  if(!(local.mode==='game'||(local.mode==='menu'&&net.pub))||!S||!net.peer){if(VC.calls.size)for(const k of[...VC.calls.keys()])vcDrop(k);return}
+  const c=sfx.ctx;if(!c)return;camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);const L=c.listener;
+  if(L.forwardX){setP(L,sv3.x,sv3.y,sv3.z);L.forwardX.value=fwd.x;L.forwardY.value=fwd.y;L.forwardZ.value=fwd.z;L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(sv3.x,sv3.y,sv3.z);L.setOrientation(fwd.x,fwd.y,fwd.z,0,1,0)}
+  for(const e of VC.calls.values()){const a=avatars.get(e.pid);if(e.pn&&a)setP(e.pn,a.head.position.x,a.head.position.y,a.head.position.z)}
+  VC.checkT-=dt;if(VC.checkT>0)return;VC.checkT=1;vcGraph();if(!VC.dest||!net.peer.open)return;
+  const want=new Set();for(const p of S.pl){if(p.i===net.my||!p.pe)continue;want.add(p.pe);
+    if(!VC.calls.has(p.pe)&&net.my<p.i){try{const call=net.peer.call(p.pe,VC.dest.stream,{metadata:{pid:net.my}});if(call)vcHook(call,p.i)}catch(e){}}}   // the lower id calls the higher one
+  const now=performance.now();for(const[k,e]of[...VC.calls])if(!want.has(k)&&now-e.at>6000)vcDrop(k)}
+// a little mic sign on your left wrist
+const micTex=ctex(256,96,()=>{}),micSp=new THREE.Mesh(new THREE.PlaneGeometry(.11,.041),new THREE.MeshBasicMaterial({map:micTex,transparent:true,fog:false}));
+micSp.position.set(0,.06,.07);micSp.rotation.x=-.6;myHands.left.g.add(micSp);
+function drawMic(){micTex.draw((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(10,6,5,.8)';rr(g,0,0,w,h,20);g.fill();g.textAlign='center';g.font='bold 40px Arial';
+  if(!VC.mic){g.fillStyle='#bfae9c';g.fillText('X: voice',w/2,62)}else if(VC.muted){g.fillStyle='#ff5a4a';g.fillText('MUTED',w/2,62)}else{g.fillStyle='#5fd36a';g.fillText('MIC ON',w/2,62)}})}
+drawMic();
+// if you turned voice chat on before and the browser still allows it, switch it back on by itself
+async function vcAuto(){try{if(ld('mrbun-vc',0)&&navigator.permissions){const st=await navigator.permissions.query({name:'microphone'});if(st.state==='granted')vcEnable()}}catch(e){}}
+
 // ================= page buttons =================
-$('play').onclick=()=>{sfx.init();local.xr=false;$('menu').classList.add('hide');openMenu()};
+$('vcBtn').onclick=()=>{vcEnable().then(ok=>{if(!ok)$('vrNote').textContent='Your microphone is blocked. Allow it in the browser settings for this site.'})};
+$('play').onclick=()=>{sfx.init();vcAuto();local.xr=false;if(TOUCH)try{document.documentElement.requestFullscreen?.().catch(()=>{});screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}$('menu').classList.add('hide');openMenu()};
 const vrBtn=$('vr');
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrBtn.disabled=!ok;vrBtn.textContent=ok?'Enter VR':'VR not available here'}).catch(()=>{vrBtn.textContent='VR not available here'})}
 else vrBtn.textContent='VR not available here';
@@ -1483,7 +1709,7 @@ async function startVR(){
   sfx.init();
   try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
     await renderer.xr.setSession(s);local.xr=true;$('menu').classList.add('hide');startCalib();
-    s.addEventListener('end',()=>{$('vrNote').textContent=lastErr?'VR closed. Last error: '+lastErr:'VR closed.';if(net.role==='host')handOff();resetNet();local.xr=false;local.mode='off';setScale(1);menuMesh.visible=false;calMesh.visible=false;handsToCamera();
+    s.addEventListener('end',()=>{try{recStop();REC.mode='off';camG.visible=false}catch(e){}$('vrNote').textContent=lastErr?'VR closed. Last error: '+lastErr:'VR closed.';if(net.role==='host')handOff();resetNet();local.xr=false;local.mode='off';setScale(1);menuMesh.visible=false;calMesh.visible=false;handsToCamera();
       camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);$('menu').classList.remove('hide');$('ch').classList.add('hide')});
   }catch(e){vrBtn.disabled=false;vrBtn.textContent='Enter VR';$('vrNote').textContent='VR didn\'t start ('+(e&&e.message||e)+'). Press Enter VR again.'}
 }
