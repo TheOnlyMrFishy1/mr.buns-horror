@@ -89,7 +89,7 @@ canvas{touch-action:none}
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.20 · Christmas Update<span id="ownerNote"></span></small>
+    <small>Version 1.21 · Christmas Update<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -354,19 +354,26 @@ function makeHead(col){
 function dressHead(head,lk){const{capM,cap,cos,base}=head.userData;while(cos.children.length)cos.remove(cos.children[0]);
   const skin=SKINS[lk[5]]?lk[5]:'none',fish=skin==='fish',ball=skin==='chrome';base.forEach(m=>m.visible=!fish&&!ball);
   capM.color.setHex(lk[1]);const hat=HATS[lk[2]]?lk[2]:'cap';cap.visible=hat==='cap'&&!fish&&!ball;if(HATS[hat].make)HATS[hat].make(cos);const f=FACES[lk[3]];if(f&&f.make&&!fish&&!ball)f.make(cos);
-  if(fish)fishHead(cos);if(ball)ico(.15,M(0xcccccc),0,0,0,cos,2);if(lk[6]==='visor')visorMake(cos,fish||ball);skinify(head,skin)}
+  if(fish)fishHead(cos);if(ball)ico(.15,M(0xcccccc),0,0,0,cos,2);if(lk[6]==='visor')visorMake(cos,fish?'fish':ball?'ball':false);skinify(head,skin)}
 function makeAvatar(i){
   const col=PCOL[i%PCOL.length];const head=makeHead(col);scene.add(head);
   const hands=[makeHand(-1,col),makeHand(1,col)];hands.forEach(h=>scene.add(h.g));
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:label('Worker '+(i+1),hex6(col)),fog:false}));tag.scale.set(.5,.19,1);scene.add(tag);
   // a neck and a body in your suit color (no arms or legs)
   const body=new THREE.Group(),suitM=M(col);scene.add(body);cyl(.048,.055,.12,7,M(0xe0ac69),0,-.17,.01,body);
-  box(.3,.55,.17,suitM,0,-.5,.03,body);box(.1,.2,.01,M(0xf4efe6),0,-.32,-.056,body);box(.034,.17,.012,M(0xb3201a),0,-.33,-.063,body);box(.31,.06,.18,M(0x2a1a14),0,-.74,.03,body);
-  return{head,hands,tag,lk:'',body,suitM};
+  box(.3,.55,.17,suitM,0,-.5,.03,body);const shirt=[box(.1,.2,.01,M(0xf4efe6),0,-.32,-.056,body),box(.034,.17,.012,M(0xb3201a),0,-.33,-.063,body)];const outfit=new THREE.Group();body.add(outfit);box(.31,.06,.18,M(0x2a1a14),0,-.74,.03,body);
+  return{head,hands,tag,lk:'',body,suitM,shirt,outfit};
 }
-function dressAvatar(a,lk){dressHead(a.head,lk);if(a.body){a.suitM.color.setHex(lk[1]);skinify(a.body,lk[5])}a.hands.forEach(h=>{h.cuffM.color.setHex(lk[1]);setGlove(h,lk[4]);skinify(h.hg,lk[5])});
+function dressAvatar(a,lk){dressHead(a.head,lk);if(a.body){const os=lk[7]==='oshirt';a.suitM.color.setHex(os?0x17181d:lk[1]);a.shirt.forEach(m=>m.visible=!os);while(a.outfit.children.length)a.outfit.remove(a.outfit.children[0]);if(os)ownerShirt(a.outfit);skinify(a.body,lk[5])}a.hands.forEach(h=>{h.cuffM.color.setHex(lk[1]);setGlove(h,lk[4]);skinify(h.hg,lk[5])});
   if(a.tag){const old=a.tag.material.map;a.tag.material.map=label(lk[0],hex6(lk[1]));a.tag.material.needsUpdate=true;old&&old.dispose()}}
 const avatars=new Map();
+// the owner's shirt: black, with glowing red lines, gold shoulders and a gold Mr. Bun "B" on the chest
+const bEmblem=ctex(64,64,(g,w,h)=>{g.fillStyle='#f2b705';g.beginPath();g.arc(32,32,30,0,7);g.fill();g.fillStyle='#17181d';g.font='bold 44px Arial Black, Arial';g.textAlign='center';g.fillText('B',32,48)});
+function ownerShirt(g){const red=new THREE.MeshBasicMaterial({color:0xff2a1a}),gold=M(0xf2b705,{emissive:0x3a2800}),dk=M(0x2a2c33);
+  [-1,1].forEach(s=>{box(.012,.46,.008,red,s*.075,-.5,-.056,g);box(.09,.05,.17,gold,s*.11,-.25,.03,g);box(.01,.5,.17,dk,s*.152,-.5,.03,g)});
+  box(.3,.012,.008,red,0,-.62,-.057,g);box(.12,.1,.01,dk,0,-.34,-.057,g);
+  const em=new THREE.Mesh(new THREE.PlaneGeometry(.09,.09),new THREE.MeshBasicMaterial({map:bEmblem,transparent:true}));em.position.set(0,-.34,-.063);em.rotation.y=Math.PI;g.add(em);
+  box(.06,.045,.012,gold,0,-.74,-.058,g)}
 const bodyE=new THREE.Euler(0,0,0,'YXZ');
 // the body's size comes from the player's size setting (normal / giant / tiny), not from how high their head is,
 // so it doesn't grow and shrink when they crouch or look down. If the head gets low, the body squashes so it stays above the floor.
@@ -398,6 +405,7 @@ const sfx={ctx:null,lx:0,lz:0,rx:1,rz:0,
       ding:()=>{T(988,.3,'triangle',.16);T(1480,.25,'sine',.06,null,{delay:.05})},
       serve:()=>{N(.08,.25,6000,{ft:'highpass'});T(1568,.25,'triangle',.12);T(2093,.45,'sine',.1,null,{delay:.08})},
       knob:()=>{N(.04,.3,3000,{ft:'bandpass',q:4});T(1200,.03,'square',.03)},
+      rip:()=>{N(.55,.55,1300,{ft:'bandpass',q:.7,maxD:16});N(.3,.35,380,{delay:.08,maxD:16});T(95,.35,'square',.12,55,{maxD:16})},
       grab:()=>{N(.14,.22,5000,{ft:'highpass'});T(700,.08,'triangle',.06,1000)},
       nope:()=>{T(220,.12,'square',.05);T(175,.18,'square',.05,null,{delay:.13})},
       burnt:()=>{N(.7,.25,2500,{ft:'bandpass',q:2});T(140,.5,'triangle',.1,80)},
@@ -437,6 +445,8 @@ const sfx={ctx:null,lx:0,lz:0,rx:1,rz:0,
       laugh:()=>[0,.3,.6,.9].forEach((d,i)=>{T(120-i*8,.24,'sawtooth',.16,85,{delay:d,maxD:18});N(.2,.12,600,{delay:d,maxD:18})}),
       breath:()=>{N(1,.16,520,{ft:'bandpass',q:1.2,maxD:6});N(1.2,.12,380,{ft:'bandpass',q:1.2,delay:1.1,maxD:6})},
       dread:()=>{T(55,4,'sine',.2,49);T(58.5,4,'sine',.14,52);N(3,.05,200)},
+      disint:()=>{N(.9,.4,2400,{ft:'bandpass',q:.6,maxD:16});T(400,.9,'sawtooth',.1,60,{maxD:16})},
+      zaphum:()=>{T(1250,.22,'sawtooth',.05,1150,{maxD:14});N(.18,.06,3000,{maxD:14})},
       zap:()=>{T(1900,.4,'sawtooth',.16,180);T(950,.4,'square',.08,120);N(.3,.3,3500,{ft:'highpass'})},
       party:()=>{for(let i=0;i<6;i++)N(.08,.35,3000,{ft:'bandpass',q:2,delay:i*.09+Math.random()*.05});[523,659,784,1046,1318].forEach((f,i)=>T(f,.35,'triangle',.13,null,{delay:.5+i*.1}));T(1568,.9,'triangle',.12,null,{delay:1.05})},
       scream:()=>{N(1.5,.9,3000);T(520,1.3,'sawtooth',.35,80);T(780,1.1,'square',.12,120)}})[k]?.()},
@@ -507,7 +517,7 @@ function openRoom(takeover,tries){
     conn.on('close',()=>{if(id<0||!net.conns.has(id))return;net.conns.delete(id);const who=nameOf(id);dropPlayer(id);msgAll(who+' left');if(local.mode==='menu')drawMenu();checkAllOut()});
   });
 }
-function dropPlayer(id){dropAllOf(id);sim.players.delete(id);sim.mgr.delete(id);sim.helpers.delete(id);sim.vmute.delete(id);sim.badge.delete(id);sim.fx.delete(id);if(id===sim.owner){sim.owner=-1;sim.admin.bunCtl=false}}
+function dropPlayer(id){dropAllOf(id);sim.players.delete(id);sim.mgr.delete(id);sim.helpers.delete(id);sim.vmute.delete(id);sim.badge.delete(id);sim.held.delete(id);if(id===sim.owner)sim.held.clear();sim.fx.delete(id);if(id===sim.owner){sim.owner=-1;sim.admin.bunCtl=false}}
 function joinStart(code){
   if(!window.Peer){status('Multiplayer couldn\'t load here. Use the website version.');return}
   net.role='client';net.code=code;status('Connecting to '+code+'…');
@@ -570,8 +580,10 @@ function onClientData(d){
   else if(d.t==='banned')leaveGame('You are banned from this shift.');
   else if(d.t==='tp')teleportMe(+d.x||0,+d.z||0);
   else if(d.t==='ev')runEv(String(d.k));
-  else if(d.t==='beam'&&Array.isArray(d.o)&&Array.isArray(d.e))showBeam(d.o.map(Number),d.e.map(Number));
+  else if(d.t==='beam'&&Array.isArray(d.o)&&Array.isArray(d.e)&&!local.beamHold)showBeam(d.o.map(Number),d.e.map(Number));
   else if(d.t==='zapped')zappedLocal();
+  else if(d.t==='dis')disFx(+d.x||0,+d.z||0);
+  else if(d.t==='rip'&&Array.isArray(d.h))ripFx(+d.id,d.h.map(Number));
   else if(d.t==='bsay')bunSay(+d.i|0);
   else if(d.t==='certreq'){if(ownerKey&&d.hp)ownerSign(certText(d.hp)).then(sig=>send(net.conn,{t:'certsig',id:d.id,sig}))}
   else if(d.t==='cert'){saveCert(String(d.sig||''));hudMsg('You are now a Mr. Bun helper! Press Y for the helper menu.',6)}
@@ -603,7 +615,7 @@ function adoptState(s0,oldHost){
 }
 
 // ================= simulation (runs on the host only) =================
-const sim={items:[],iid:1,fx:new Map(),next:-1,owner:-1,admin:{inv:false,speed:false,bunCtl:false,scary:false,freeze:false,mood:'normal',lights:false},mgr:new Set(),helpers:new Set(),vmute:new Set(),badge:new Set(),night:1,phase:'lobby',why:'',t:0,served:0,blackout:0,hunting:false,players:new Map(),customers:[],cid:1,
+const sim={items:[],iid:1,fx:new Map(),next:-1,owner:-1,admin:{inv:false,speed:false,bunCtl:false,scary:false,freeze:false,mood:'normal',lights:false},mgr:new Set(),helpers:new Set(),vmute:new Set(),badge:new Set(),held:new Map(),night:1,phase:'lobby',why:'',t:0,served:0,blackout:0,hunting:false,players:new Map(),customers:[],cid:1,
   st:ST.map(s=>({state:'idle',t:0,stock:s.stock})),bun:{x:HOME.x,z:HOME.z,ry:0,mode:'idle',path:[],pathT:0,cool:0,wait:2,chase:0,windup:0,target:-1},wave:null};
 function addPlayer(id){if(id===net.my&&ownerKey){sim.owner=id;sim.badge.add(id)}if(id===net.my)setTimeout(selfHelperCheck,0);sim.players.set(id,{id,h:[0,1.6,0],hq:[0,0,0,1],f:[0,0,-1],l:[0,1,0],lq:[0,0,0,1],r:[0,1,0],rq:[0,0,0,1],lc:0,rc:0,inv:[],out:false,alone:false,aloneT:0,msg:'',msgT:0})}
 function msgTo(p,s,d=3.5){p.msg=s;p.msgT=d}
@@ -771,7 +783,7 @@ const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function buildState(){
   const b=sim.bun;
   const A=sim.admin;
-  return{hid:net.my,nx:sim.next,bl:bans,fx:[...sim.fx].map(([i,f])=>[i,f.inv?1:0,f.speed?1:0,f.freeze?1:0,f.size||'normal',f.noclip?1:0,f.reach?1:0,f.nv?1:0]),ow:sim.owner,ad:{...A},bn:bans.length,bc:A.bunCtl?1:0,ma:[...sim.mgr],hl:[...sim.helpers],vm:[...sim.vmute],bd:[...sim.badge],n:sim.night,q:sim.night===6?0:QUOTA[sim.night-1],ph:sim.phase,why:sim.why,t:r2(sim.t),sv:sim.served,h:sim.hunting,bo:sim.blackout>0||sim.admin.lights,
+  return{hid:net.my,nx:sim.next,bl:bans,fx:[...sim.fx].map(([i,f])=>[i,f.inv?1:0,f.speed?1:0,f.freeze?1:0,f.size||'normal',f.noclip?1:0,f.reach?1:0,f.nv?1:0]),ow:sim.owner,ad:{...A},bn:bans.length,bc:A.bunCtl?1:0,ma:[...sim.mgr],hl:[...sim.helpers],vm:[...sim.vmute],bd:[...sim.badge],hd:[...sim.held].map(([i,h])=>[i,h.l,h.r]),n:sim.night,q:sim.night===6?0:QUOTA[sim.night-1],ph:sim.phase,why:sim.why,t:r2(sim.t),sv:sim.served,h:sim.hunting,bo:sim.blackout>0||sim.admin.lights,
     bun:[r2(b.x),r2(b.z),r2(b.ry),b.mode,sim.hunting?b.target:-1],
     st:sim.st.map((s,i)=>{const o=onStation(i);return[s.state,r2(s.t),s.stock,o?(o.b?2:1):0]}),
     it:sim.items.map(it=>[it.id,it.kind,r2(it.x),r2(it.y),r2(it.z),it.held,it.hand,it.b]),
@@ -834,7 +846,7 @@ function updateCalib(dt){
 function updateHands(dt){
   if(local.xr){const s=renderer.xr.getSession();if(s)for(const src of s.inputSources){const h=myHands[src.handedness],gp=src.gamepad;if(src.handedness==='left'&&gp&&gp.buttons[5]){const y=gp.buttons[5].pressed;if(y&&!local.yHeld)toggleOwn();local.yHeld=y}
     if(gp){const bt=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);if(src.handedness==='left'){const x=bt(4);if(x&&!local.xHeld)toggleMic();local.xHeld=x}}
-    if(h&&gp){const hk=src.handedness==='left'?'l':'r',sq=!!(gp.buttons[1]&&gp.buttons[1].pressed);local.sq=local.sq||{};if(sq&&!local.sq[hk])tryGrab(hk);if(!sq&&local.sq[hk])tryDrop(hk);local.sq[hk]=sq;
+    if(h&&gp){const hk=src.handedness==='left'?'l':'r',sq=!!(gp.buttons[1]&&gp.buttons[1].pressed);local.sq=local.sq||{};if(sq&&!local.sq[hk]&&!ownerGrab(hk))tryGrab(hk);if(!sq&&local.sq[hk]&&!ownerDrop(hk))tryDrop(hk);local.sq[hk]=sq;
       h.c=Math.max(gp.buttons[0]?.value||0,gp.buttons[1]?.value||0);h.setCurl(h.c);if(h.c>.85&&!h.fist&&local.mode==='game')sfx.play('glove');h.fist=h.c>.85?true:h.c<.5?false:h.fist}}}
   else for(const h of Object.values(myHands)){h.c=Math.max(0,h.c-dt*4);h.setCurl(h.c)}
 }
@@ -883,13 +895,13 @@ function startSolo(){resetNet();net.role='solo';addPlayer(0);sim.night=menu3.nig
 function hostBegin(){if(!net.ready)return;if(!sim.players.has(0))addPlayer(0);sim.night=menu3.night;simReset();enterPlay()}
 function setScale(k){local.scale=k;rig.scale.setScalar(k)}
 function setBase(k){local.base=k;setScale(k)}
-function myFx(){const o=myFx0(),A=S&&S.ad;if(A){if(A.allFreeze&&S.ow!==net.my)o.freeze=true;if(A.allNV)o.nv=true}return o}
+function myFx(){const o=myFx0(),A=S&&S.ad;if(A){if(A.allFreeze&&S.ow!==net.my)o.freeze=true;if(A.allNV)o.nv=true}if(S&&S.hd&&S.hd.some(h=>h[0]===net.my))o.freeze=true;if(local.dead)o.freeze=true;return o}
 function myFx0(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
 function updateSize(){if(local.mode!=='game')return;const f=myFx(),sz=f.size&&f.size!=='normal'?f.size:(S&&S.ad&&S.ad.allSize)||'normal',meBun=S&&S.bc&&S.ow===net.my,t=(local.base||1)*(sz==='giant'?1.3:sz==='tiny'?.5:1)*(meBun?2.14/1.6:1);if(Math.abs(local.scale-t)>1e-3)setScale(t)}
 function enterPlay(){if(!local.xr)setBase(NPC_EYE/1.6);local.mode='game';menuMesh.visible=false;hudKey='';placeAtSpawn();setMyColor();if(!local.xr){$('ch').classList.remove('hide');lockMouse()}}
 function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtLobby();redrawLobby();if(!net.pub&&net.role==='none')setTimeout(()=>{if(local.mode==='menu'&&net.role==='none')pubJoin(1)},performance.now()-(local.pubLeft||-1e9)<3000?4500:300);if(local.xr)$('ch').classList.add('hide');else $('ch').classList.remove('hide');status(note)}
 function clearVisuals(){for(const v of itemVis.values())scene.remove(v.g);itemVis.clear();local.grab=null;for(const v of custVis.values()){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1)}custVis.clear();for(const a of avatars.values()){scene.remove(a.head,a.tag,a.body);a.hands.forEach(h=>scene.remove(h.g))}avatars.clear()}
-function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();sim.helpers.clear();sim.vmute.clear();sim.badge.clear();if(typeof ownHand!=='undefined'){ownHand.visible=false;hlpHand.visible=false}stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{pub:false,role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
+function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();sim.helpers.clear();sim.vmute.clear();sim.badge.clear();sim.held.clear();if(typeof ownHand!=='undefined'){ownHand.visible=false;hlpHand.visible=false}stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{pub:false,role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
 function handOff(){if(net.role==='host'&&net.conns.size){S=buildState();bcast({t:'state',s:S});bcast({t:'migrate'})}const old=net.peer;net.peer=null;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},400)}
 function leaveGame(note=''){sfx.play('leave');if(net.pub)local.pubLeft=performance.now();
   if(net.role==='host')handOff();
@@ -915,9 +927,9 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(local.mode==='menu'&&menu3.view==='join'){const ch=e.key.toUpperCase();if(ch.length===1&&KEYS.includes(ch))typeKey(ch);else if(e.key==='Backspace'){menu3.typed=menu3.typed.slice(0,-1);drawMenu()}else if(e.key==='Enter')connectTyped()}
   if(local.mode==='menu'&&e.key==='Escape'&&!local.xr){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}
   if((e.code==='KeyO'||e.code==='KeyY')&&(local.mode==='game'||local.mode==='menu'))toggleOwn();
-  if(local.mode==='game'||local.mode==='menu'){if(e.code==='KeyM')toggleMic();if(e.code==='KeyL')fireLaser()}
+  if(local.mode==='game'||local.mode==='menu'){if(e.code==='KeyM')toggleMic();if(e.code==='KeyL')fireLaser();if(e.code==='KeyG')deskGrab();if(e.code==='KeyH')deskRip()}
   if(e.code==='KeyE'&&(local.mode==='game'||local.mode==='menu')){ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()}});
-addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyL')local.beamHold=false});
 const cv=renderer.domElement;let drag=null;
 cv.addEventListener('pointerdown',e=>{if(local.xr||e.pointerType==='touch')return;
   if(local.mode!=='game'&&local.mode!=='menu')return;drag={m:0};
@@ -933,6 +945,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 const ctrls=[0,1].map(i=>{
   const c=renderer.xr.getController(i);rig.add(c);
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-1)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));c.add(line);c.userData.line=line;
+  c.addEventListener('selectend',()=>{local.beamHold=false});
   c.addEventListener('selectstart',()=>{aim(c);if((local.mode==='game'||local.mode==='menu')&&visorOn()){let g=false;try{g=laserGesture()}catch(e){report(e)}if(g&&fireLaser())return}if(local.mode==='menu')return lobbyClick();if(local.mode==='game')use()});
   return c});
 const grips=[0,1].map(i=>{const g=renderer.xr.getControllerGrip(i);rig.add(g);
@@ -1213,6 +1226,9 @@ function runAdmin(pid,act,arg){
     case'kick':case'ban':if(P&&P.id!==pid&&(isOwn||(P.id!==sim.owner&&!sim.helpers.has(P.id))))kickPlayer(P,act==='ban');break;
     case'bring':if(P&&(isOwn||P.id!==sim.owner))bringPlayer(P,pid);break;
     case'laser':if(isOwn)laserShot(pid,arg);break;
+    case'pgrab':{const Q=arg&&sim.players.get(+arg.id);if(!Q||Q.id===pid||Q.out)break;const h=sim.held.get(Q.id)||{l:0,r:0};h[arg.hand==='l'?'l':'r']=1;if(!sim.held.has(Q.id))msgTo(Q,'The owner picked you up!',3);sim.held.set(Q.id,h);break}
+    case'pdrop':{const h=arg&&sim.held.get(+arg.id);if(!h)break;h[arg.hand==='l'?'l':'r']=0;if(!h.l&&!h.r)sim.held.delete(+arg.id);break}
+    case'rip':{const h=sim.held.get(+arg);if(h&&h.l&&h.r)ripPlayer(sim.players.get(+arg));break}
     case'badge':if(sim.badge.has(pid))sim.badge.delete(pid);else sim.badge.add(pid);break;   // show OWNER / HELPER over your head
     case'hsay':{const t=HMSG[+arg];if(t)msgAll((isOwn?'OWNER':'HELPER '+nameOf(pid))+': '+t,5);break}
     case'vmute':if(P&&P.id!==pid&&P.id!==sim.owner){if(sim.vmute.has(P.id))sim.vmute.delete(P.id);else sim.vmute.add(P.id);msgTo(P,sim.vmute.has(P.id)?'A helper muted your voice chat.':'Your voice chat is back on.',4)}break;
@@ -1228,7 +1244,7 @@ function runAdmin(pid,act,arg){
 function toggleOwn(){if(local.mode!=='game'&&local.mode!=='menu')return;if(!amOwner()){if(amHelper()){hlpHand.visible=!hlpHand.visible;hlp.page='game';drawHlp();sfx.play(hlpHand.visible?'click':'tick')}return}ownHand.visible=!ownHand.visible;own.page='main';drawOwn();sfx.play(ownHand.visible?'click':'tick')}
 // people in VR can physically walk through walls. Anyone whose head ends up in the owner's room or the helper room
 // without permission (or out past those walls) gets sent back to spawn.
-function roomGuard(dt){if(local.mode!=='game'||!S||local.calib)return;local.guardT=Math.max(0,(local.guardT||0)-dt);if(local.guardT>0)return;
+function roomGuard(dt){if(local.mode!=='game'||!S||local.calib||local.dead)return;local.guardT=Math.max(0,(local.guardT||0)-dt);if(local.guardT>0)return;
   camera.getWorldPosition(v1);const r=roomOf(v1.x,v1.z);
   if((r==='manager'&&!mgrOK())||(r==='helper'&&!helpOK())){local.guardT=.4;placeAtSpawn();sfx.play('leave');hudMsg('No sneaking into '+(r==='manager'?'the owner\'s room':'the helper room')+'! Back to spawn.',4)}}
 let panT=0;
@@ -1249,12 +1265,12 @@ drawOwn();drawAcc();
 // ================= outside: the street, your house (name + suit color) and the Bun Boutique (cosmetics) =================
 // --- your saved profile: name, look, what you own, and your patties ---
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
-const prof={name:ld('mrbun-name',''),col:ld('mrbun-col',null),hat:ld('mrbun-hat','cap'),face:ld('mrbun-face','none'),glove:ld('mrbun-glove','blue'),owned:ld('mrbun-owned',[]),patties:ld('mrbun-patties',0),skin:ld('mrbun-skin','none'),visor:ld('mrbun-visor',0)};
+const prof={name:ld('mrbun-name',''),col:ld('mrbun-col',null),hat:ld('mrbun-hat','cap'),face:ld('mrbun-face','none'),glove:ld('mrbun-glove','blue'),owned:ld('mrbun-owned',[]),patties:ld('mrbun-patties',0),skin:ld('mrbun-skin','none'),visor:ld('mrbun-visor',0),oshirt:ld('mrbun-oshirt',0)};
 const cleanName=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,12).trim();
-function myLook(){return[cleanName(prof.name)||'Worker '+(net.my+1),prof.col??PCOL[net.my%PCOL.length],prof.hat,prof.face,prof.glove,SKINS[prof.skin]&&(prof.skin!=='fish'||ownerKey)?prof.skin:'none',prof.visor&&ownerKey?'visor':'']}
+function myLook(){return[cleanName(prof.name)||'Worker '+(net.my+1),prof.col??PCOL[net.my%PCOL.length],prof.hat,prof.face,prof.glove,SKINS[prof.skin]&&(prof.skin!=='fish'||ownerKey)?prof.skin:'none',prof.visor&&ownerKey?'visor':'',prof.oshirt&&ownerKey?'oshirt':'']}
 const rich=()=>!!ownerKey,pat=()=>rich()?'\u221e':prof.patties;   // the owner's headset has endless patties
-function cleanLook(lk,id){if(!Array.isArray(lk))return null;const c=+lk[1];return[cleanName(lk[0])||'Worker '+(id+1),Number.isFinite(c)&&c>=0&&c<=0xffffff?c:PCOL[id%PCOL.length],HATS[lk[2]]?lk[2]:'cap',FACES[lk[3]]?lk[3]:'none',GLOVES[lk[4]]?lk[4]:'blue',SKINS[lk[5]]&&(lk[5]!=='fish'||id===sim.owner)?lk[5]:'none',lk[6]==='visor'&&id===sim.owner?'visor':'']}
-function saveProf(){sv('mrbun-name',prof.name);sv('mrbun-col',prof.col);sv('mrbun-hat',prof.hat);sv('mrbun-face',prof.face);sv('mrbun-glove',prof.glove);sv('mrbun-owned',prof.owned);sv('mrbun-patties',prof.patties);sv('mrbun-skin',prof.skin);sv('mrbun-visor',prof.visor?1:0);applyMyLook()}
+function cleanLook(lk,id){if(!Array.isArray(lk))return null;const c=+lk[1];return[cleanName(lk[0])||'Worker '+(id+1),Number.isFinite(c)&&c>=0&&c<=0xffffff?c:PCOL[id%PCOL.length],HATS[lk[2]]?lk[2]:'cap',FACES[lk[3]]?lk[3]:'none',GLOVES[lk[4]]?lk[4]:'blue',SKINS[lk[5]]&&(lk[5]!=='fish'||id===sim.owner)?lk[5]:'none',lk[6]==='visor'&&id===sim.owner?'visor':'',lk[7]==='oshirt'&&id===sim.owner?'oshirt':'']}
+function saveProf(){sv('mrbun-name',prof.name);sv('mrbun-col',prof.col);sv('mrbun-hat',prof.hat);sv('mrbun-face',prof.face);sv('mrbun-glove',prof.glove);sv('mrbun-owned',prof.owned);sv('mrbun-patties',prof.patties);sv('mrbun-skin',prof.skin);sv('mrbun-visor',prof.visor?1:0);sv('mrbun-oshirt',prof.oshirt?1:0);applyMyLook()}
 function addPatties(n){prof.patties=Math.max(0,(prof.patties|0)+n);sv('mrbun-patties',prof.patties);if(n>0)sfx.play('coin');hudKey='';drawMenu()}
 const owns=k=>k==='cap'||k==='none'||k==='blue'||prof.owned.includes(k);
 // show your look on your own hands and in the mirrors, and tell the others
@@ -1395,11 +1411,12 @@ Object.entries(HATS).filter(([k,it])=>k!=='cap'&&!it.hidden).forEach(([k,it],i)=
 const wardP=panel(1024,1024);const wardMesh=panelMesh(wardP,1.1,1.1);wardMesh.position.set(15.88,1.6,-3);wardMesh.rotation.y=-Math.PI/2;scene.add(wardMesh);
 plane(.9,.34,label('WARDROBE','#f2b705','manager only'),15.87,2.55,-3,-Math.PI/2);
 function drawWard(){const B=Object.entries(SKINS).map(([k,it],i)=>{const lock=!!it.owner&&!ownerKey,wear=(prof.skin||'none')===k;
-    return{x:112,y:170+i*128,w:800,h:110,lab:wear?it.name+' (wearing)':lock?it.name+' · owner only':it.name+': wear',on:wear,off:lock,
+    return{x:112,y:150+i*112,w:800,h:100,lab:wear?it.name+' (wearing)':lock?it.name+' · owner only':it.name+': wear',on:wear,off:lock,
       fn:()=>{camera.getWorldPosition(v1);if(lock||v1.x<8)return;prof.skin=k;saveProf()}}});
-  B.push({x:112,y:170+4*128,w:800,h:110,lab:!ownerKey?'Laser visor · owner only':prof.visor?'Laser visor (wearing): take off':'Laser visor: wear',on:!!prof.visor,off:!ownerKey,fn:()=>{camera.getWorldPosition(v1);if(!ownerKey||v1.x<8)return;prof.visor=!prof.visor;saveProf()}});
+  B.push({x:112,y:150+4*112,w:800,h:100,lab:!ownerKey?'Laser visor · owner only':prof.visor?'Laser visor (wearing): take off':'Laser visor: wear',on:!!prof.visor,off:!ownerKey,fn:()=>{camera.getWorldPosition(v1);if(!ownerKey||v1.x<8)return;prof.visor=!prof.visor;saveProf()}});
+  B.push({x:112,y:150+5*112,w:800,h:100,lab:!ownerKey?'Owner shirt · owner only':prof.oshirt?'Owner shirt (wearing): take off':'Owner shirt: wear',on:!!prof.oshirt,off:!ownerKey,fn:()=>{camera.getWorldPosition(v1);if(!ownerKey||v1.x<8)return;prof.oshirt=!prof.oshirt;saveProf()}});
   wardP.btns=B;wardP.tex.draw((g,w,h)=>{panelBg(g,w,h,'WARDROBE');drawBtns(g,B,wardP.hover);g.fillStyle='#bfae9c';g.font='30px Arial';g.textAlign='center';
-    g.fillText('Free for anyone allowed in this room. Fish + visor: owner only.',w/2,830,w-60);g.fillText('Visor: hand beside your head + trigger = laser!',w/2,875,w-60);g.fillText('Check the mirror!',w/2,920)})}
+    g.fillText('Free for anyone allowed in this room. Fish, visor, shirt: owner only.',w/2,850,w-60);g.fillText('Visor: hand beside your head + HOLD trigger = laser!',w/2,893,w-60);g.fillText('Check the mirror!',w/2,936)})}
 [['blue',-5.3],['chrome',-6.6],['fish',-7.9]].forEach(([k,z])=>{const x=15.3;box(.5,1.1,.5,M(0x2a1a16),x,.55,z);solid(x-.25,z-.25,x+.25,z+.25,false);
   const head=makeHead(0x888888);head.position.set(x,1.25,z);head.rotation.y=Math.PI/2;scene.add(head);dressHead(head,['',0x3a8a3a,'cap','none','blue',k]);
   plane(.48,.16,label(SKINS[k].name,'#f2b705',k==='fish'?'owner only':'free'),x-.26,.85,z,-Math.PI/2)});
@@ -1549,7 +1566,7 @@ function animBun(mode,dt){
   else bun.g.position.y=0;
   if(S&&S.bc)bunArms();
 }
-function scareLocal(){
+function scareLocal(){local.deathWhy='Mr. Bun got you.';
   local.scare=1.6;camera.getWorldPosition(v1);camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
   bun.g.position.set(v1.x+fwd.x*.55,v1.y-2.12,v1.z+fwd.z*.55);bun.g.rotation.y=Math.atan2(-fwd.x,-fwd.z);bun.g.scale.setScalar(1.12);
   sfx.play('scream');sfx.play('sting');hidePhantom();
@@ -1737,23 +1754,26 @@ function laserGesture(){camera.getWorldPosition(lzE);camera.getWorldDirection(lz
   for(const h of Object.values(myHands)){h.g.getWorldPosition(lzH);const rx=lzH.x-lzE.x,ry=lzH.y-lzE.y,rz=lzH.z-lzE.z,d=Math.hypot(rx,ry,rz);
     const side=Math.abs(rx*lzF.z-rz*lzF.x),ahead=rx*lzF.x+ry*lzF.y+rz*lzF.z;   // how far out to the side, and how far in front
     if(d<.36*k&&Math.abs(ry)<.15*k&&side>.05*k&&ahead<.2*k&&ahead>-.25*k)return true}return false}   // up at head height, beside it (not hanging down at your side)
-function fireLaser(){if(!visorOn()||(local.mode!=='game'&&local.mode!=='menu'))return false;const now=performance.now();if(now-(local.zapT||0)<1000)return true;local.zapT=now;
-  camera.getWorldPosition(lzE);camera.getWorldDirection(lzF);const o=[lzE.x,lzE.y-.02,lzE.z],d=[lzF.x,lzF.y,lzF.z];
-  try{for(const s of renderer.xr.getSession()?.inputSources||[])s.gamepad?.hapticActuators?.[0]?.pulse?.(.8,120)}catch(e){}
-  if(S&&amOwner())adm('laser',{o,d});else showBeam(o,[o[0]+d[0]*12,o[1]+d[1]*12,o[2]+d[2]*12]);   // no shift running: just the beam
-  return true}
+// press = start the beam, hold = it keeps going, let go = it stops
+function fireLaser(){if(!visorOn()||(local.mode!=='game'&&local.mode!=='menu'))return false;if(!local.beamHold){local.beamHold=true;local.beamCd=0;local.zapT=performance.now();sfx.play('zap')}return true}
+function laserPulse(){camera.getWorldPosition(lzE);camera.getWorldDirection(lzF);const o=[lzE.x,lzE.y-.02,lzE.z],d=[lzF.x,lzF.y,lzF.z];
+  try{for(const s of renderer.xr.getSession()?.inputSources||[])s.gamepad?.hapticActuators?.[0]?.pulse?.(.35,60)}catch(e){}
+  if(S&&amOwner())adm('laser',{o,d});sfx.play('zaphum',o[0],o[2])}
+function beamLen(o,d){let lo=0,hi=25;if(los(o[0],o[2],o[0]+d[0]*hi,o[2]+d[2]*hi))lo=hi;else for(let k=0;k<14;k++){const m=(lo+hi)/2;if(los(o[0],o[2],o[0]+d[0]*m,o[2]+d[2]*m))lo=m;else hi=m}
+  let len=Math.max(.5,lo);if(d[1]<-.05)len=Math.min(len,o[1]/-d[1]);return len}
 function laserShot(pid,arg){if(!arg||!Array.isArray(arg.o)||!Array.isArray(arg.d))return;
   const o=arg.o.map(Number),d=arg.d.map(Number),dl=Math.hypot(...d)||1;d[0]/=dl;d[1]/=dl;d[2]/=dl;if(o.some(n=>!Number.isFinite(n))||d.some(n=>!Number.isFinite(n)))return;
   // how far until it hits a wall
-  let lo=0,hi=25;if(los(o[0],o[2],o[0]+d[0]*hi,o[2]+d[2]*hi))lo=hi;else for(let k=0;k<14;k++){const m=(lo+hi)/2;if(los(o[0],o[2],o[0]+d[0]*m,o[2]+d[2]*m))lo=m;else hi=m}
-  let len=Math.max(.5,lo);if(d[1]<-.05)len=Math.min(len,o[1]/-d[1]);   // or the floor
+  const len=beamLen(o,d);
   const near=(x,y,z,r)=>{const t=(x-o[0])*d[0]+(y-o[1])*d[1]+(z-o[2])*d[2];if(t<0||t>len)return false;return Math.hypot(o[0]+d[0]*t-x,o[1]+d[1]*t-y,o[2]+d[2]*t-z)<r};
   const b=sim.bun,bs=sim.admin.bunBig?1.6:sim.admin.bunTiny?.5:1;
   const play=sim.phase==='play';
   if(play&&!sim.admin.bunCtl&&(near(b.x,1.3*bs,b.z,.75*bs)||near(b.x,2*bs,b.z,.5*bs))){b.stun=5;b.target=-1;b.path=[];sim.hunting=false;msgAll('The owner stunned Mr. Bun!',3)}
   if(play)for(const q of sim.players.values())if(q.id!==pid&&!q.out&&!q.pending&&near(q.h[0],q.h[1]-.15,q.h[2],.4))laserKill(q);
+  for(let i=sim.customers.length-1;i>=0;i--){const c=sim.customers[i];if(near(c.x,1.1,c.z,.45)||near(c.x,.5,c.z,.35)){sim.customers.splice(i,1);   // disintegrated!
+    for(const q of sim.players.values()){if(q.id===net.my)disFx(c.x,c.z);else send(net.conns.get(q.id),{t:'dis',x:c.x,z:c.z})}}}
   const e=[o[0]+d[0]*len,o[1]+d[1]*len,o[2]+d[2]*len];
-  for(const q of sim.players.values()){if(q.id===net.my)showBeam(o,e);else send(net.conns.get(q.id),{t:'beam',o,e})}}
+  for(const q of sim.players.values()){if(q.id===net.my){if(!local.beamHold)showBeam(o,e,1)}else send(net.conns.get(q.id),{t:'beam',o,e})}}
 function laserKill(q){if(sim.phase!=='play'||q.out)return;q.out=true;dropAllOf(q.id);
   if(q.id===net.my)zappedLocal();else send(net.conns.get(q.id),{t:'zapped'});
   for(const p of sim.players.values())if(p!==q)msgTo(p,nameOf(q.id)+' got zapped!',4);checkAllOut()}
@@ -1764,22 +1784,99 @@ const beamIn=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,6),new THREE.
 const beamHit=new THREE.Mesh(new THREE.IcosahedronGeometry(.14,1),new THREE.MeshBasicMaterial({color:0xff5a20,transparent:true,opacity:.8,fog:false}));
 beamG.add(beamOut,beamIn,beamHit);
 const bA=new THREE.Vector3(),bB=new THREE.Vector3(),bUp=new THREE.Vector3(0,1,0);
-function showBeam(o,e){bA.fromArray(o);bB.fromArray(e);const L=bA.distanceTo(bB);if(L<.01)return;
-  [beamOut,beamIn].forEach(m=>{m.scale.set(1,L,1);m.position.copy(bA).lerp(bB,.5);m.quaternion.setFromUnitVectors(bUp,v2.copy(bB).sub(bA).normalize())});
-  beamHit.position.copy(bB);beamG.visible=true;local.beamT=.35;sfx.play('zap',o[0],o[2])}
-function zappedLocal(){local.dark=.6;sfx.play('zap');hudMsg('ZAPPED by the owner!',4)}
+function showBeam(o,e,quiet){bA.fromArray(o);bB.fromArray(e);const L=bA.distanceTo(bB);if(L<.01)return;
+  [beamOut,beamIn].forEach(m=>{m.scale.set(1,L,1);m.position.copy(bA).lerp(bB,.5);m.quaternion.setFromUnitVectors(bUp,lzE.copy(bB).sub(bA).normalize())});
+  beamHit.position.copy(bB);beamG.visible=true;local.beamT=.35;if(!quiet)sfx.play('zaphum',o[0],o[2])}
+function zappedLocal(){local.deathWhy='The owner zapped you with a laser.';local.dark=.6;sfx.play('zap');hudMsg('ZAPPED by the owner!',4)}
 // little stars spin over Mr. Bun's head while he's stunned
 const stunStars=new THREE.Group();stunStars.position.y=.75;bun.head.add(stunStars);stunStars.visible=false;
 for(let i=0;i<4;i++){const a=i/4*Math.PI*2;ico(.05,new THREE.MeshBasicMaterial({color:0xffe14a}),Math.sin(a)*.32,0,Math.cos(a)*.32,stunStars,0)}
-function updateLaser(dt){if(beamG.visible){local.beamT-=dt;beamOut.material.opacity=Math.max(0,local.beamT/.35)*.85;beamHit.scale.setScalar(1+(.35-local.beamT)*3);if(local.beamT<=0)beamG.visible=false}
+function updateLaser(dt){
+  if(local.beamHold){if(!visorOn()||(local.mode!=='game'&&local.mode!=='menu'))local.beamHold=false;else{
+    local.beamCd-=dt;if(local.beamCd<=0){local.beamCd=.2;laserPulse()}
+    camera.getWorldPosition(lzE);camera.getWorldDirection(lzF);const o=[lzE.x,lzE.y-.02,lzE.z],d=[lzF.x,lzF.y,lzF.z],L=beamLen(o,d);   // the beam follows where you look, every frame
+    showBeam(o,[o[0]+d[0]*L,o[1]+d[1]*L,o[2]+d[2]*L],1);beamOut.material.opacity=.85;beamHit.scale.setScalar(1+Math.sin(performance.now()/40)*.2);local.beamT=.35}}
+  if(beamG.visible&&!local.beamHold){local.beamT-=dt;if(!local.beamHold)beamOut.material.opacity=Math.max(0,local.beamT/.35)*.85;beamHit.scale.setScalar(1+(.35-local.beamT)*3);if(local.beamT<=0)beamG.visible=false}
   const st=!!(S&&S.bun&&S.bun[3]==='stun');stunStars.visible=st;if(st){stunStars.rotation.y+=dt*5;bun.head.rotation.z=Math.sin(performance.now()/120)*.35}}
 // the visor itself. It wraps around the fish head (or the chrome ball) too, so you can wear both.
-function visorMake(g,round){const met=M(0x2a2d33),lens=new THREE.MeshBasicMaterial({color:0xff2a1a}),tag=o=>{o.traverse(m=>m.userData.noSkin=1);return o};
+function visorMake(g,round){const yel=M(0xf2c21a,{emissive:0x3a2800}),dk=M(0x2a2414),hot=new THREE.MeshBasicMaterial({color:0xff4a14}),tag=o=>{o.traverse(m=>m.userData.noSkin=1);return o};
+  if(round){   // follow the shape of the fish (or the ball) all the way around the front, just above the eyes' middle
+    const rx=round==='ball'?.162:.152,rz=round==='ball'?.162:.212,y=round==='ball'?.03:.045,N=13;
+    for(let i=0;i<N;i++){const a=-1.8+3.6*i/(N-1),x=Math.sin(a)*rx,z=-Math.cos(a)*rz,th=Math.atan2(-(rz*Math.sin(a)),rx*Math.cos(a));
+      tag(box(.05,.062,.022,yel,x,y,z,g)).rotation.y=th;if(Math.abs(a)<.75){const l=tag(box(.052,.024,.01,hot,x*1.07,y,z*1.06,g));l.rotation.y=th}}
+    [-1,1].forEach(s=>{const f=tag(box(.012,.09,.06,yel,s*Math.sin(1.8)*rx,y+.02,-Math.cos(1.8)*rz+.03,g));f.rotation.x=-.5});
+    tag(box(.07,.014,.02,dk,0,y+.038,-rz-.004,g));return}
+  tag(box(.27,.068,.036,yel,0,.025,-.134,g));tag(box(.2,.022,.012,hot,0,.025,-.155,g));tag(box(.08,.014,.02,dk,0,.064,-.14,g));
+  [-1,1].forEach(s=>{const sp=tag(box(.028,.06,.21,yel,s*.13,.025,-.03,g));sp.rotation.y=s*.08;const f=tag(box(.012,.1,.06,yel,s*.145,.05,.03,g));f.rotation.x=-.5});
+  return;
   if(round){const band=new THREE.Mesh(new THREE.TorusGeometry(.16,.024,6,18,Math.PI),met);band.rotation.x=-Math.PI/2;band.scale.set(.93,1.22,1);band.position.y=.045;g.add(tag(band));
     const ln=new THREE.Mesh(new THREE.TorusGeometry(.168,.012,5,18,Math.PI*.7),lens);ln.rotation.set(-Math.PI/2,0,Math.PI*.15);ln.scale.set(.93,1.22,1);ln.position.y=.045;g.add(tag(ln));
     [-1,1].forEach(s=>tag(cyl(.022,.022,.03,8,met,s*.15,.045,0,g)).rotation.z=Math.PI/2)}
   else{tag(box(.25,.06,.03,met,0,.025,-.132,g));tag(box(.205,.028,.012,lens,0,.025,-.149,g));
     [-1,1].forEach(s=>{tag(box(.03,.055,.2,met,s*.125,.025,-.03,g));tag(cyl(.022,.022,.03,8,met,s*.142,.025,-.02,g)).rotation.z=Math.PI/2})}}
+
+// ================= OWNER POWERS: pick people up, rip them in half (cartoon style, no gore) =================
+// VR: squeeze grip with your hand on someone's head or body to pick them up. Grab them with BOTH hands and pull
+// your hands apart to rip them in half. Let go to drop them. Keyboard: G picks up / drops the closest person, H rips.
+const ownHold={l:null,r:null};
+function ownerGrab(hk){if(!S||!amOwner()||(local.mode!=='game'&&local.mode!=='menu'))return false;myHands[hk==='l'?'left':'right'].g.getWorldPosition(lzH);
+  let best=null,bd=.45*(rig.scale.x||1);for(const p of S.pl){if(p.i===net.my||p.out)continue;const a=avatars.get(p.i);if(!a)continue;
+    const d=Math.min(lzH.distanceTo(a.head.position),lzH.distanceTo(v2.copy(a.head.position).setY(a.head.position.y-.45)));if(d<bd){bd=d;best=p.i}}
+  if(best==null)return false;ownHold[hk]=best;adm('pgrab',{id:best,hand:hk});sfx.play('grab');return true}
+function ownerDrop(hk){if(ownHold[hk]==null)return false;adm('pdrop',{id:ownHold[hk],hand:hk});ownHold[hk]=null;return true}
+function deskGrab(){if(ownHold.l!=null||ownHold.r!=null){ownerDrop('l');ownerDrop('r');return}if(!S||!amOwner())return;
+  camera.getWorldPosition(lzE);camera.getWorldDirection(lzF);let best=null,bd=2.6;
+  for(const p of S.pl){if(p.i===net.my||p.out)continue;const a=avatars.get(p.i);if(!a)continue;const dx=a.head.position.x-lzE.x,dz=a.head.position.z-lzE.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*lzF.x+dz*lzF.z)/d>.6){bd=d;best=p.i}}
+  if(best==null){hudMsg('Nobody close enough to grab.',2);return}ownHold.l=ownHold.r=best;adm('pgrab',{id:best,hand:'l'});adm('pgrab',{id:best,hand:'r'});sfx.play('grab')}
+function deskRip(){const id=ownHold.l;if(id!=null&&id===ownHold.r){adm('rip',id);ownHold.l=ownHold.r=null}}
+// host side
+function ripPlayer(P){if(!P)return;sim.held.delete(P.id);const h=P.h.slice();
+  if(sim.phase==='play'&&!P.out){P.out=true;dropAllOf(P.id);checkAllOut()}
+  for(const q of sim.players.values()){if(q.id===net.my)ripFx(P.id,h);else send(net.conns.get(q.id),{t:'rip',id:P.id,h})}
+  for(const q of sim.players.values())if(q!==P)msgTo(q,nameOf(P.id)+' got ripped in half by the owner!',4)}
+// what everyone sees: the two halves fly apart, with some stuffing
+const ripBits=[];
+function ripFx(id,h){sfx.play('rip',h[0],h[2]);if(id===net.my){local.deathWhy='The owner ripped you in half.';local.dark=.9;hudMsg('The owner ripped you in half!',4);return}
+  const p=S&&S.pl.find(q=>q.i===id),lk=(p&&p.lk)||[],col=lk[1]??PCOL[id%PCOL.length],a=avatars.get(id),yaw=a&&a.by!=null?a.by:0;
+  [-1,1].forEach(s=>{const g=new THREE.Group();g.position.set(h[0],h[1],h[2]);g.rotation.y=yaw;scene.add(g);
+    box(.11,.26,.24,M(0xe0ac69),s*.055,0,0,g);box(.13,.08,.28,M(col),s*.065,.15,.02,g);box(.04,.04,.02,M(0x111111),s*.05,.02,-.125,g);
+    box(.15,.55,.17,M(col),s*.075,-.5,.03,g);for(let i=0;i<5;i++)ico(.03+Math.random()*.02,M(0xf4efe6),s*.005,-.2-i*.12,.03,g,0);
+    const rt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));ripBits.push({g,v:new THREE.Vector3(rt.x*s*2.2,2.6,rt.z*s*2.2),w:s*(3+Math.random()*2),t:2.6})})}
+function updateHold(dt){
+  for(let i=ripBits.length-1;i>=0;i--){const b=ripBits[i];b.t-=dt;b.v.y-=9.8*dt;b.g.position.addScaledVector(b.v,dt);if(b.g.position.y<.3){b.g.position.y=.3;b.v.set(b.v.x*.6,0,b.v.z*.6)}
+    b.g.rotation.z+=b.w*dt*(b.g.position.y>.31?1:0);if(b.t<=0){scene.remove(b.g);ripBits.splice(i,1)}}
+  if(!S)return;
+  // owner: both hands on the same person and pulled far apart = rip
+  if(amOwner()&&ownHold.l!=null&&ownHold.l===ownHold.r&&local.xr){myHands.left.g.getWorldPosition(lzE);myHands.right.g.getWorldPosition(lzH);
+    if(lzE.distanceTo(lzH)>.75*(rig.scale.x||1)){adm('rip',ownHold.l);ownHold.l=ownHold.r=null;try{for(const s of renderer.xr.getSession()?.inputSources||[])s.gamepad?.hapticActuators?.[0]?.pulse?.(1,250)}catch(e){}}}
+  for(const k of['l','r'])if(ownHold[k]!=null&&!(S.hd||[]).some(h=>h[0]===ownHold[k]))ownHold[k]=null;   // they got away (or left)
+  // being held: your body goes wherever the owner's hands are
+  const me=(S.hd||[]).find(h=>h[0]===net.my),ow=me&&S.pl.find(p=>p.i===S.ow);
+  if(me&&ow&&ow.l&&ow.r){const n=(me[1]?1:0)+(me[2]?1:0)||1;lzH.set(0,0,0);if(me[1])lzH.add(v2.fromArray(ow.l));if(me[2])lzH.add(v2.fromArray(ow.r));lzH.multiplyScalar(1/n);
+    camera.getWorldPosition(lzE);rig.position.x+=lzH.x-lzE.x;rig.position.z+=lzH.z-lzE.z;rig.position.y+=(lzH.y-.05)-lzE.y;local.wasHeld=1}
+  else if(local.wasHeld){local.wasHeld=0;rig.position.y=0;hudMsg('Dropped!',2)}}
+
+// customers hit by the laser turn to ash and blow away
+const ashBits=[];const ashGeo=new THREE.BoxGeometry(.06,.06,.06);
+function disFx(x,z){sfx.play('disint',x,z);for(let i=0;i<46;i++){const m=new THREE.Mesh(ashGeo,new THREE.MeshBasicMaterial({color:pick([0xff6a1a,0xffb02a,0x3a3a3a,0x5a5a5a,0x222222]),transparent:true}));
+  const y=.1+Math.random()*1.7,r=Math.random()*.25,a=Math.random()*7;m.position.set(x+Math.sin(a)*r,y,z+Math.cos(a)*r);scene.add(m);
+  ashBits.push({m,v:new THREE.Vector3(Math.sin(a)*(.3+Math.random()*.8),.4+Math.random()*1.2,Math.cos(a)*(.3+Math.random()*.8)),t:1.2+Math.random()*1})}}
+function updateAsh(dt){for(let i=ashBits.length-1;i>=0;i--){const b=ashBits[i];b.t-=dt;b.m.position.addScaledVector(b.v,dt);b.v.y-=.6*dt;b.m.rotation.x+=dt*4;b.m.material.opacity=Math.max(0,Math.min(1,b.t));
+  if(b.t<=0){scene.remove(b.m);b.m.material.dispose();ashBits.splice(i,1)}}}
+
+// ================= death screen: a black box with one button =================
+const deathG=new THREE.Group();deathG.position.set(300,0,300);deathG.visible=false;scene.add(deathG);
+{const bx=new THREE.Mesh(new THREE.BoxGeometry(5,3.2,5),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.BackSide,fog:false}));bx.position.y=1.6;deathG.add(bx)}
+const deathP=panel(1024,1024);const deathMesh=panelMesh(deathP,1.5,1.5);deathMesh.position.set(0,1.55,-2.2);deathG.add(deathMesh);
+function drawDeath(){deathP.btns=[{x:262,y:700,w:500,h:140,lab:'Leave',danger:1,fs:56,fn:()=>{deathG.visible=false;local.dead=0;leaveGame()}}];
+  deathP.tex.draw((g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.strokeStyle='#5a0a06';g.lineWidth=6;g.strokeRect(10,10,w-20,h-20);g.textAlign='center';
+    g.fillStyle='#d8140c';g.font='bold 150px Impact, Arial Black, Arial';g.fillText('YOU DIED',w/2,330,w-60);
+    g.fillStyle='#bfae9c';g.font='40px Arial';g.fillText(local.deathWhy||'Mr. Bun got you.',w/2,440,w-80);
+    g.font='30px Arial';g.fillStyle='#7a6a5a';g.fillText('You\'ll be back when the next night starts.',w/2,520,w-80);drawBtns(g,deathP.btns,deathP.hover)})}
+function updateDeath(dt){const dead=local.mode==='game'&&S&&S.ph==='play'&&local.me&&local.me.out;
+  if(dead&&!local.dead){local.deadT=(local.deadT||0)+dt;if(local.deadT>1.7){   // after the jump scare: off to the black box
+      local.dead=1;deathG.visible=true;drawDeath();rig.position.set(300,0,300);rig.rotation.y=0;local.yaw=0;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0);sfx.play('leave')}}
+  else if(!dead){local.deadT=0;if(local.dead){local.dead=0;deathG.visible=false;if(local.mode==='game')placeAtSpawn()}}}
 
 // ================= security monitor (office) =================
 const mapBg=document.createElement('canvas');mapBg.width=160;mapBg.height=400;{const g=mapBg.getContext('2d');g.fillStyle='#06120a';g.fillRect(0,0,160,400);
@@ -1849,7 +1946,7 @@ renderer.setAnimationLoop(()=>{
   local.msgT-=dt;
   if(net.pub&&local.mode==='menu'&&S&&S.ph==='play')enterPlay();   // someone started the public shift: everyone outside goes in
   if(S)applyState(dt);else if(local.mode!=='calib'){camera.getWorldPosition(v1);bun.g.rotation.y=Math.atan2(v1.x-bun.g.position.x,v1.z-bun.g.position.z);animBun('wave',dt)}
-  updateLocalFx(dt);updateScary(dt);updateSurvive(dt);updateVoice(dt);updateRecCam(dt);updateOwnerToys(dt);updateXmas(dt);updateLaser(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
+  updateLocalFx(dt);updateScary(dt);updateSurvive(dt);updateVoice(dt);updateRecCam(dt);updateOwnerToys(dt);updateXmas(dt);updateLaser(dt);updateHold(dt);updateDeath(dt);updateAsh(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
   }catch(e){report(e)}
   try{drawHUD();updateTouchUI()}catch(e){report(e)}
   try{renderer.render(scene,camera)}catch(e){report(e)}
@@ -1878,7 +1975,7 @@ function tapAt(x,y){if(local.mode!=='game'&&local.mode!=='menu')return;ray.setFr
 const tbtn=(id,fn)=>$(id).addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn()},{passive:false});
 tbtn('tUse',()=>{ray.setFromCamera({x:0,y:0},camera);myHands.right.c=1;use()});
 tbtn('tRun',()=>{local.tRun=!local.tRun;$('tRun').classList.toggle('on',local.tRun)});
-tbtn('tOwn',()=>toggleOwn());tbtn('tMic',()=>toggleMic());tbtn('tZap',()=>fireLaser());
+tbtn('tOwn',()=>toggleOwn());tbtn('tMic',()=>toggleMic());tbtn('tZap',()=>fireLaser());$('tZap').addEventListener('touchend',()=>{local.beamHold=false});
 tbtn('tExit',()=>{if(local.mode==='menu'){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}});
 function updateTouchUI(){if(!TOUCH)return;const on=!local.xr&&(local.mode==='game'||local.mode==='menu');
   $('touch').classList.toggle('hide',!on);$('rotate').classList.toggle('hide',!on||innerHeight<=innerWidth);if(!on)return;
