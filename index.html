@@ -84,11 +84,12 @@ canvas{touch-action:none}
         <li>On a phone: drag the circle on the left to walk, swipe the screen to look around, tap things to use them, and press RUN to sprint.</li>
         <li>Voice chat: tap "Turn on voice chat" on this page once. You hear people louder the closer they are. Press X on the left controller to mute (M on a keyboard, MIC on a phone).</li>
         <li>Camera: press B on the right controller to take out a camera. Press B again to leave it on a tripod, again for a camera that follows you, and once more to put it away. Press A to start and stop recording. Videos download when you stop, and they're listed on this page after you leave VR. (C and R on a keyboard.)</li>
+        <li>Mr. Bun helpers (picked by the owner) have their own room at the end of the back hallway, and a helper menu on Y: kick, win or end the night, mute someone's voice.</li>
         <li>Done for the night? Press the red Leave button next to the trash.</li>
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.12<span id="ownerNote"></span></small>
+    <small>Version 1.16<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -124,7 +125,7 @@ function ico(r,mat,x,y,z,p=scene,d=0){const m=new THREE.Mesh(new THREE.Icosahedr
 function ctex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.draw=f=>{g.clearRect(0,0,w,h);(f||fn)(g,w,h);t.needsUpdate=true};t.draw(fn);return t}
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)}
 function plane(w,h,tex,x,y,z,ry=0,p=scene){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,fog:false}));m.position.set(x,y,z);m.rotation.y=ry;p.add(m);return m}
-function label(text,col='#f3e9dc',sub=''){return ctex(256,96,(g,w,h)=>{g.fillStyle='rgba(15,10,8,.85)';rr(g,0,0,w,h,18);g.fill();g.textAlign='center';g.fillStyle=col;g.font='bold 34px Arial';g.fillText(text,w/2,sub?42:60);if(sub){g.font='26px Arial';g.fillStyle='#bfae9c';g.fillText(sub,w/2,80)}})}
+function label(text,col='#f3e9dc',sub=''){return ctex(256,96,(g,w,h)=>{g.fillStyle='rgba(15,10,8,.85)';rr(g,0,0,w,h,18);g.fill();g.textAlign='center';g.fillStyle=col;g.font='bold 34px Arial';g.fillText(text,w/2,sub?42:60,w-14);if(sub){g.font='26px Arial';g.fillStyle='#bfae9c';g.fillText(sub,w/2,80,w-14)}})}
 
 // ================= map: walls, solids, rooms =================
 // The restaurant is long and narrow: x -8..8, z -22..18.
@@ -136,7 +137,7 @@ function wall(x1,z1,x2,z2,mat=wallM){if(z1===z2){box(Math.abs(x2-x1),3,.2,mat,(x
 function lintel(x,z,w,mat=wallM){box(w,.8,.2,mat,x,2.6,z)}
 // outer shell, front door at x=0
 wall(-8,-22,-.8,-22);wall(.8,-22,8,-22);lintel(0,-22,1.6);
-wall(-8,-22,-8,8);wall(8,-22,8,-4.4);wall(8,-3.2,8,8);box(.2,.8,1.2,wallM,8,2.6,-3.8);wall(-8,8,-8,18,backM);wall(8,8,8,18,backM);wall(-8,18,8,18,backM);
+wall(-8,-22,-8,8);wall(8,-22,8,-4.4);wall(8,-3.2,8,8);box(.2,.8,1.2,wallM,8,2.6,-3.8);wall(-8,8,-8,8.3,backM);wall(-8,9.7,-8,18,backM);box(.2,.8,1.4,backM,-8,2.6,9);wall(8,8,8,18,backM);wall(-8,18,8,18,backM);
 // counter between dining and kitchen, walk-through gap at x 4..8
 const counterM=M(0xb3201a);box(12,1,.6,counterM,-2,.5,-6);box(12.1,.06,.72,steel,-2,1.03,-6);solid(-8,-6.3,4,-5.7,false);
 // kitchen back wall, door to the hallway at x 5..7
@@ -456,7 +457,7 @@ function findPath(sx,sz,tx,tz){
   const pts=out.map(n=>({x:GX0+((n%GW)+.5)*CS,z:GZ0+(((n/GW)|0)+.5)*CS}));pts.push({x:tx,z:tz});return pts;
 }
 function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.25);for(let k=1;k<n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;if(wallG[cellI(x,z)])return false}return true}
-function blocked(x,z){if(local.mode==='menu')return lobbyBlocked(x,z);if(x<-7.8||x>15.8||z<-21.8||z>17.8)return true;if(x>7.85&&z>-6&&z<0&&!mgrOK())return true;for(const s of solids)if(!s.nav&&x>s.x1-.22&&x<s.x2+.22&&z>s.z1-.22&&z<s.z2+.22)return true;return false}
+function blocked(x,z){if(local.mode==='menu')return lobbyBlocked(x,z);if(x<-7.85&&!helpOK()&&rig.position.x>-7.9)return true;if(x<-12.8||(x<-7.8&&(z<5.2||z>12.4))||x>15.8||z<-21.8||z>17.8)return true;if(x>7.85&&z>-6&&z<0&&!mgrOK())return true;for(const s of solids)if(!s.nav&&x>s.x1-.22&&x<s.x2+.22&&z>s.z1-.22&&z<s.z2+.22)return true;return false}
 
 // ================= networking (PeerJS). One player's headset runs the game ("host"), but the host is just a normal worker:
 // if they leave or crash, a randomly picked player takes over with the latest game state and everyone reconnects.
@@ -487,13 +488,13 @@ function openRoom(takeover,tries){
       const limit=sim.owner>=0||d.oc?OWNER_MAXP:MAXP,count=[...sim.players.values()].filter(p=>!p.pending).length;   // room for 16 when the owner is here (or is the one joining)
       if(!back&&count>=limit){send(conn,{t:'full',n:limit});setTimeout(()=>conn.close(),400);return}
       if(!back&&d.oc&&count>=MAXP)setTimeout(()=>{if(sim.owner<0&&net.conns.get(id)===conn){send(conn,{t:'full',n:MAXP});setTimeout(()=>conn.close(),400)}},8000);   // claimed to be the owner but couldn't prove it
-      id=back?+d.prev:net.nextId++;net.conns.set(id,conn);if(!back)addPlayer(id);const np=sim.players.get(id);np.pending=false;np.dev=String(d.dev||'');
+      id=back?+d.prev:net.nextId++;net.conns.set(id,conn);if(!back)addPlayer(id);const np=sim.players.get(id);np.pending=false;np.dev=String(d.dev||'');np.hp=d.hp&&typeof d.hp.x==='string'&&typeof d.hp.y==='string'&&d.hp.x.length<80&&d.hp.y.length<80?{x:d.hp.x,y:d.hp.y}:null;
       np.nonce=Math.random().toString(36).slice(2)+Date.now().toString(36);send(conn,{t:'welcome',you:id,code:net.code,nonce:np.nonce,ph:sim.phase});
       if(!back){msgAll('A new worker clocked in');sfxAll('punch')}if(local.mode==='menu')drawMenu()});
     conn.on('close',()=>{if(id<0||!net.conns.has(id))return;net.conns.delete(id);const who=nameOf(id);dropPlayer(id);msgAll(who+' left');if(local.mode==='menu')drawMenu();checkAllOut()});
   });
 }
-function dropPlayer(id){dropAllOf(id);sim.players.delete(id);sim.mgr.delete(id);sim.fx.delete(id);if(id===sim.owner){sim.owner=-1;sim.admin.bunCtl=false}}
+function dropPlayer(id){dropAllOf(id);sim.players.delete(id);sim.mgr.delete(id);sim.helpers.delete(id);sim.vmute.delete(id);sim.badge.delete(id);sim.fx.delete(id);if(id===sim.owner){sim.owner=-1;sim.admin.bunCtl=false}}
 function joinStart(code){
   if(!window.Peer){status('Multiplayer couldn\'t load here. Use the website version.');return}
   net.role='client';net.code=code;status('Connecting to '+code+'…');
@@ -504,7 +505,7 @@ function tryJoin(code,prev,n){
   try{net.peer?.destroy()}catch(e){}
   let peer;try{peer=net.peer=new Peer({debug:0})}catch(e){status('Multiplayer isn\'t available here.');return}
   peer.on('open',()=>{if(net.peer!==peer)return;const c=peer.connect('mrbun-'+code.toLowerCase(),{serialization:'json'});net.conn=c;
-    c.on('open',()=>send(c,{t:'hello',dev:DEV,prev,oc:!!ownerKey}));c.on('data',d=>{if(net.conn===c)onClientData(d)});   // ignore stragglers from a connection we already left
+    c.on('open',()=>send(c,{t:'hello',dev:DEV,prev,oc:!!ownerKey,hp:HKP}));c.on('data',d=>{if(net.conn===c)onClientData(d)});   // ignore stragglers from a connection we already left
     c.on('close',()=>{if(net.conn!==c)return;hostLost()})});
   voiceAttach(peer);peer.on('error',e=>{if(net.peer!==peer)return;
     if(prev!=null){if(n<25)setTimeout(()=>{if(net.role==='client'&&local.mode==='game'&&net.peer===peer)tryJoin(code,prev,n+1)},2000);else leaveGame('Couldn\'t reconnect after the host left.')}
@@ -539,11 +540,13 @@ function onHostData(id,d){
   else if(d.t==='drop')dropItem(id,d.hand==='l'?'l':'r',d.pos);
   else if(d.t==='owner')ownerVerify('mrbun-owner:'+p.nonce,String(d.sig||'')).then(ok=>{if(ok&&sim.players.has(id)){sim.owner=id;if(p.rawLook){const lk=cleanLook(p.rawLook,id);if(lk)p.look=lk}msgAll('The owner clocked in')}});
   else if(d.t==='admin')runAdmin(id,String(d.act||''),d.arg);
+  else if(d.t==='helper')helperVerify(id,p,d);
+  else if(d.t==='certsig'&&id===sim.owner)certIssue(+d.id,String(d.sig||''));
 }
 let S=null;
 function onClientData(d){
   if(d.t==='welcome'){if(net.pub&&local.mode==='menu'&&d.ph&&d.ph!=='lobby'){pubJoin(net.pubN+1);return}   // that public lobby is busy with a shift: try the next one
-    net.heard=performance.now();net.my=d.you;setTimeout(applyMyLook,300);if(net.pub&&local.mode==='menu'){menu3.pubMsg='';drawMenu()}else if(local.mode!=='game')enterPlay();else hudMsg('Reconnected!',3);if(ownerKey&&d.nonce)ownerSign('mrbun-owner:'+d.nonce).then(sig=>send(net.conn,{t:'owner',sig})).catch(()=>{})}
+    net.heard=performance.now();net.my=d.you;setTimeout(applyMyLook,300);if(net.pub&&local.mode==='menu'){menu3.pubMsg='';drawMenu()}else if(local.mode!=='game')enterPlay();else hudMsg('Reconnected!',3);if(ownerKey&&d.nonce)ownerSign('mrbun-owner:'+d.nonce).then(sig=>send(net.conn,{t:'owner',sig})).catch(()=>{});helperProve(d.nonce).then(r=>{if(r)send(net.conn,{t:'helper',...r})}).catch(()=>{})}
   else if(d.t==='state'){S=d.s;net.heard=performance.now()}
   else if(d.t==='sfx')sfx.play(d.k,d.x,d.z);
   else if(d.t==='scare'){if(d.id===net.my)scareLocal()}
@@ -554,6 +557,10 @@ function onClientData(d){
   else if(d.t==='banned')leaveGame('You are banned from this shift.');
   else if(d.t==='tp')teleportMe(+d.x||0,+d.z||0);
   else if(d.t==='ev')runEv(String(d.k));
+  else if(d.t==='bsay')bunSay(+d.i|0);
+  else if(d.t==='certreq'){if(ownerKey&&d.hp)ownerSign(certText(d.hp)).then(sig=>send(net.conn,{t:'certsig',id:d.id,sig}))}
+  else if(d.t==='cert'){saveCert(String(d.sig||''));hudMsg('You are now a Mr. Bun helper! Press Y for the helper menu.',6)}
+  else if(d.t==='uncert'){dropCert();hudMsg('You are no longer a Mr. Bun helper.',4)}
   else if(d.t==='coin')addPatties(Math.max(0,Math.min(1000,+d.n||0)));
   else if(d.t==='full'&&net.pub&&local.mode==='menu')pubJoin(net.pubN+1);
   else if(d.t==='full'){const m='That shift is full ('+(d.n||8)+' workers).';if(local.mode==='game')leaveGame(m);else{net.conn=null;net.role='none';status(m)}}
@@ -564,6 +571,7 @@ function sfxTo(p,k){if(p.id===net.my)sfx.play(k);else send(net.conns.get(p.id),{
 function adoptState(s0,oldHost){
   const A=s0.ad||{};
   Object.assign(sim,{phase:s0.ph,why:s0.why||'',night:s0.n||1,t:s0.t||0,served:s0.sv||0,hunting:false,blackout:0,spawnT:3});
+  sim.helpers=new Set(s0.hl||[]);sim.vmute=new Set(s0.vm||[]);sim.badge=new Set(s0.bd||[]);
   Object.assign(sim.admin,A,{bunCtl:!!A.bunCtl&&s0.ow!==oldHost,scary:!!A.scary,freeze:!!A.freeze,mood:A.mood||'normal',lights:!!A.lights});
   sim.owner=s0.ow===oldHost?-1:(s0.ow??-1);if(ownerKey)sim.owner=net.my;
   sim.mgr=new Set((s0.ma||[]).filter(i=>i!==oldHost));
@@ -580,9 +588,9 @@ function adoptState(s0,oldHost){
 }
 
 // ================= simulation (runs on the host only) =================
-const sim={items:[],iid:1,fx:new Map(),next:-1,owner:-1,admin:{inv:false,speed:false,bunCtl:false,scary:false,freeze:false,mood:'normal',lights:false},mgr:new Set(),night:1,phase:'lobby',why:'',t:0,served:0,blackout:0,hunting:false,players:new Map(),customers:[],cid:1,
+const sim={items:[],iid:1,fx:new Map(),next:-1,owner:-1,admin:{inv:false,speed:false,bunCtl:false,scary:false,freeze:false,mood:'normal',lights:false},mgr:new Set(),helpers:new Set(),vmute:new Set(),badge:new Set(),night:1,phase:'lobby',why:'',t:0,served:0,blackout:0,hunting:false,players:new Map(),customers:[],cid:1,
   st:ST.map(s=>({state:'idle',t:0,stock:s.stock})),bun:{x:HOME.x,z:HOME.z,ry:0,mode:'idle',path:[],pathT:0,cool:0,wait:2,chase:0,windup:0,target:-1},wave:null};
-function addPlayer(id){if(id===net.my&&ownerKey)sim.owner=id;sim.players.set(id,{id,h:[0,1.6,0],hq:[0,0,0,1],f:[0,0,-1],l:[0,1,0],lq:[0,0,0,1],r:[0,1,0],rq:[0,0,0,1],lc:0,rc:0,inv:[],out:false,alone:false,aloneT:0,msg:'',msgT:0})}
+function addPlayer(id){if(id===net.my&&ownerKey)sim.owner=id;if(id===net.my)setTimeout(selfHelperCheck,0);sim.players.set(id,{id,h:[0,1.6,0],hq:[0,0,0,1],f:[0,0,-1],l:[0,1,0],lq:[0,0,0,1],r:[0,1,0],rq:[0,0,0,1],lc:0,rc:0,inv:[],out:false,alone:false,aloneT:0,msg:'',msgT:0})}
 function msgTo(p,s,d=3.5){p.msg=s;p.msgT=d}
 function msgAll(s,d=3.5){for(const p of sim.players.values())msgTo(p,s,d)}
 function nope(p,s){msgTo(p,s);sfxTo(p,'nope')}
@@ -689,7 +697,7 @@ function seenByAnyone(){
 function followPath(sp,dt){const b=sim.bun;while(b.path.length&&Math.hypot(b.path[0].x-b.x,b.path[0].z-b.z)<.12)b.path.shift();if(!b.path.length)return false;walkTo(b,b.path[0].x,b.path[0].z,sp,dt);return true}
 // rooms of the restaurant: two or more workers in the same room are safe from Mr. Bun
 // the dining room and the kitchen behind the counter are one open room: people out front can see you
-function roomOf(x,z){if(x>8)return'manager';if(z<8)return'front';if(z<10)return'hallway';return x<-2.7?'freezer':x<2.7?'storage':'office'}
+function roomOf(x,z){if(x<-8)return'helper';if(x>8)return'manager';if(z<8)return'front';if(z<10)return'hallway';return x<-2.7?'freezer':x<2.7?'storage':'office'}
 const ROOMPTS={front:[[-3,-9],[3,-12],[-3,-16],[3,-19],[HOME.x,HOME.z],[0,-3],[-3,2],[3,4.5],[0,6.5]],hallway:[[-6,9],[0,9],[6,9]],freezer:[[-5,12],[-5.5,15]],storage:[[0,12],[0,16]],office:[[5.3,12],[4,14.5]]};
 function simBun(dt){
   const b=sim.bun,A=sim.admin,active=[...sim.players.values()].filter(p=>!p.out&&!p.pending),br=roomOf(b.x,b.z);
@@ -726,7 +734,7 @@ function simBun(dt){
   if(b.path.length){b.mode=followPath(1.1*bs,dt)?'walk':'idle';if(!b.path.length)b.wait=2+Math.random()*4;return}
   if(b.wait>0){b.wait-=dt;let near=null,nd=6;for(const p of active){const d=Math.hypot(p.h[0]-b.x,p.h[2]-b.z);if(d<nd){nd=d;near=p}}
     if(near){b.ry=Math.atan2(near.h[0]-b.x,near.h[2]-b.z);b.mode=seenByAnyone()?'wave':'idle'}else b.mode='idle';return}
-  const lonely=active.filter(p=>p.alone&&roomOf(p.h[0],p.h[2])!=='manager').map(p=>roomOf(p.h[0],p.h[2]));
+  const lonely=active.filter(p=>p.alone&&!['manager','helper'].includes(roomOf(p.h[0],p.h[2]))).map(p=>roomOf(p.h[0],p.h[2]));
   const rooms=Object.keys(ROOMPTS).filter(r=>r!==br);
   const room=lonely.length&&Math.random()<.45?pick(lonely):pick(rooms);   // he drifts toward people who are on their own
   const [px,pz]=pick(ROOMPTS[room]);b.path=findPath(b.x,b.z,px+(Math.random()-.5),pz+(Math.random()-.5));b.mode='walk';
@@ -744,7 +752,7 @@ const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function buildState(){
   const b=sim.bun;
   const A=sim.admin;
-  return{hid:net.my,nx:sim.next,bl:bans,fx:[...sim.fx].map(([i,f])=>[i,f.inv?1:0,f.speed?1:0,f.freeze?1:0,f.size||'normal',f.noclip?1:0,f.reach?1:0,f.nv?1:0]),ow:sim.owner,ad:{...A},bn:bans.length,bc:A.bunCtl?1:0,ma:[...sim.mgr],n:sim.night,q:QUOTA[sim.night-1],ph:sim.phase,why:sim.why,t:r2(sim.t),sv:sim.served,h:sim.hunting,bo:sim.blackout>0||sim.admin.lights,
+  return{hid:net.my,nx:sim.next,bl:bans,fx:[...sim.fx].map(([i,f])=>[i,f.inv?1:0,f.speed?1:0,f.freeze?1:0,f.size||'normal',f.noclip?1:0,f.reach?1:0,f.nv?1:0]),ow:sim.owner,ad:{...A},bn:bans.length,bc:A.bunCtl?1:0,ma:[...sim.mgr],hl:[...sim.helpers],vm:[...sim.vmute],bd:[...sim.badge],n:sim.night,q:QUOTA[sim.night-1],ph:sim.phase,why:sim.why,t:r2(sim.t),sv:sim.served,h:sim.hunting,bo:sim.blackout>0||sim.admin.lights,
     bun:[r2(b.x),r2(b.z),r2(b.ry),b.mode,sim.hunting?b.target:-1],
     st:sim.st.map((s,i)=>{const o=onStation(i);return[s.state,r2(s.t),s.stock,o?(o.b?2:1):0]}),
     it:sim.items.map(it=>[it.id,it.kind,r2(it.x),r2(it.y),r2(it.z),it.held,it.hand,it.b]),
@@ -758,7 +766,7 @@ const local={danger:0,scale:1,mode:'off',xr:false,yaw:0,pitch:0,msg:'',msgT:0,sc
 const v1=new THREE.Vector3(),v2=new THREE.Vector3(),fwd=new THREE.Vector3(),q1=new THREE.Quaternion();
 function placeAtSpawn(){const k=net.my%16;rig.position.set(-3.5+k%8,0,-4.4+Math.floor(k/8)*1.1);rig.rotation.y=0;local.yaw=0;local.pitch=0;if(!local.xr)camera.rotation.set(0,0,0)}
 function setMyColor(){applyMyLook()}
-function move(dx,dz){if(myFx().noclip){camera.getWorldPosition(v1);const nx=v1.x+dx,nz=v1.z+dz,inB=(x,z)=>x>-7.8&&z>-21.8&&z<17.8&&(x<7.9||(x<15.8&&z>-9.4&&z<1.8));if(inB(nx,v1.z))rig.position.x+=dx;if(inB(v1.x+(inB(nx,v1.z)?dx:0),nz))rig.position.z+=dz;return}   // walk through walls
+function move(dx,dz){if(myFx().noclip){camera.getWorldPosition(v1);const nx=v1.x+dx,nz=v1.z+dz,inB=(x,z)=>z>-21.8&&z<17.8&&(x>-7.8||(x>-12.8&&z>5.2&&z<12.4))&&(x<7.9||(x<15.8&&z>-9.4&&z<1.8));if(inB(nx,v1.z))rig.position.x+=dx;if(inB(v1.x+(inB(nx,v1.z)?dx:0),nz))rig.position.z+=dz;return}   // walk through walls
   camera.getWorldPosition(v1);const okX=!blocked(v1.x+dx,v1.z);if(okX)rig.position.x+=dx;const okZ=!blocked(v1.x+(okX?dx:0),v1.z+dz);if(okZ)rig.position.z+=dz;
   if((!okX&&Math.abs(dx)>1e-4)||(!okZ&&Math.abs(dz)>1e-4)){const n=performance.now();if(n-(local.bumpAt||0)>600){local.bumpAt=n;sfx.play('bump')}}}
 function snap(a){sfx.play('whoosh');camera.getWorldPosition(v1);rig.rotation.y+=a;rig.updateMatrixWorld(true);camera.getWorldPosition(v2);rig.position.x+=v1.x-v2.x;rig.position.z+=v1.z-v2.z}
@@ -856,12 +864,13 @@ function startSolo(){resetNet();net.role='solo';addPlayer(0);sim.night=menu3.nig
 function hostBegin(){if(!net.ready)return;if(!sim.players.has(0))addPlayer(0);sim.night=menu3.night;simReset();enterPlay()}
 function setScale(k){local.scale=k;rig.scale.setScalar(k)}
 function setBase(k){local.base=k;setScale(k)}
-function myFx(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
+function myFx(){const o=myFx0(),A=S&&S.ad;if(A){if(A.allFreeze&&S.ow!==net.my)o.freeze=true;if(A.allNV)o.nv=true}return o}
+function myFx0(){const f=S&&S.fx&&S.fx.find(f=>f[0]===net.my);return f?{inv:!!f[1],speed:!!f[2],freeze:!!f[3],size:f[4],noclip:!!f[5],reach:!!f[6],nv:!!f[7]}:{}}
 function updateSize(){if(local.mode!=='game')return;const f=myFx(),sz=f.size&&f.size!=='normal'?f.size:(S&&S.ad&&S.ad.allSize)||'normal',meBun=S&&S.bc&&S.ow===net.my,t=(local.base||1)*(sz==='giant'?1.3:sz==='tiny'?.5:1)*(meBun?2.14/1.6:1);if(Math.abs(local.scale-t)>1e-3)setScale(t)}
 function enterPlay(){if(!local.xr)setBase(NPC_EYE/1.6);local.mode='game';menuMesh.visible=false;hudKey='';placeAtSpawn();setMyColor();if(!local.xr){$('ch').classList.remove('hide');lockMouse()}}
 function openMenu(note=''){if(!local.xr)setScale(1);else if(local.base)setScale(local.base);menu3.night=unlocked;local.mode='menu';menuMesh.visible=true;menu3.view='main';menu3.hover=-1;placeAtLobby();redrawLobby();if(!net.pub&&net.role==='none')setTimeout(()=>{if(local.mode==='menu'&&net.role==='none')pubJoin(1)},performance.now()-(local.pubLeft||-1e9)<3000?4500:300);if(local.xr)$('ch').classList.add('hide');else $('ch').classList.remove('hide');status(note)}
 function clearVisuals(){for(const v of itemVis.values())scene.remove(v.g);itemVis.clear();local.grab=null;for(const v of custVis.values()){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1)}custVis.clear();for(const a of avatars.values()){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g))}avatars.clear()}
-function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();if(typeof ownHand!=='undefined')ownHand.visible=false;stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{pub:false,role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
+function resetNet(){clearVisuals();sim.owner=-1;sim.fx.clear();sim.next=-1;sim.admin.bunCtl=false;sim.mgr.clear();sim.helpers.clear();sim.vmute.clear();sim.badge.clear();if(typeof ownHand!=='undefined'){ownHand.visible=false;hlpHand.visible=false}stopLoops();local.ph=null;local.hour=undefined;clearTimeout(netTimer);try{net.peer?.destroy()}catch(e){}Object.assign(net,{pub:false,role:'none',peer:null,conn:null,code:'',my:0,nextId:1,ready:false});net.conns.clear();S=null;sim.players.clear();sim.phase='lobby';sim.customers=[];menu3.code='';local.lastPh=''}
 function handOff(){if(net.role==='host'&&net.conns.size){S=buildState();bcast({t:'state',s:S});bcast({t:'migrate'})}const old=net.peer;net.peer=null;setTimeout(()=>{try{old&&old.destroy()}catch(e){}},400)}
 function leaveGame(note=''){sfx.play('leave');if(net.pub)local.pubLeft=performance.now();
   if(net.role==='host')handOff();
@@ -972,7 +981,7 @@ const ped=new THREE.Group();ped.position.set(10.4,0,-3);scene.add(ped);
 cyl(.25,.35,1.05,8,M(0x2a1a12),0,.52,0,ped);cyl(.32,.32,.05,8,M(0xf2b705),0,1.06,0,ped);
 const ownPed=panelMesh(own,.6,.6);ownPed.rotation.order='YXZ';ownPed.rotation.y=-Math.PI/2;ownPed.rotation.x=-.45;ownPed.position.set(0,1.38,0);ped.add(ownPed);
 plane(.9,.3,label('OWNER MENU','#f2b705','or press Y anywhere'),0,1.98,0,-Math.PI/2,ped);solid(10.05,-3.35,10.75,-2.65,false);
-const OPAGES=[['me','ME'],['bun','MR. BUN'],['world','RESTAURANT'],['cust','CUSTOMERS'],['game','GAME'],['money','PATTIES'],['fun','FUN'],['scare','SCARE'],['players','PLAYERS']];
+const OPAGES=[['me','ME'],['bun','MR. BUN'],['world','RESTAURANT'],['cust','CUSTOMERS'],['game','GAME'],['money','PATTIES'],['fun','FUN'],['scare','SCARE'],['bun2','MORE BUN'],['party','PARTY'],['helpers','HELPERS'],['players','PLAYERS']];
 const OMSG=['Get back to work!','Great job, team!','Mr. Bun is watching...','Someone is alone...','Party time!','Shift ends soon!'];
 const SZ={normal:'Normal',giant:'Giant',tiny:'Tiny'};
 function ownBtns(){
@@ -983,6 +992,7 @@ function ownBtns(){
   const flip=key=>()=>adm('tog',key);
   const pg=own.page;
   if(pg==='me'){const f=myFx(),me=net.my;
+    tog('Show OWNER badge',(S.bd||[]).includes(me),()=>adm('badge'),{fs:32});
     tog('Invincible',f.inv,()=>adm('fx',{id:me,k:'inv'}));tog('Speed boost',f.speed,()=>adm('fx',{id:me,k:'speed'}));
     tog('Walk through walls',f.noclip,()=>adm('fx',{id:me,k:'noclip'}));tog('Long reach',f.reach,()=>adm('fx',{id:me,k:'reach'}));
     tog('Night vision',f.nv,()=>adm('fx',{id:me,k:'nv'}));add('My size: '+SZ[f.size||'normal'],()=>adm('size',me),{on:(f.size||'normal')!=='normal'});
@@ -1018,6 +1028,19 @@ function ownBtns(){
     add('Bloody writing',()=>adm('ev','write'));add('Customers stare',()=>adm('ev','stare'));
     add('Whispers',()=>adm('ev','whisper'));add('Music box',()=>adm('ev','music'));
     add('Evil laugh',()=>adm('ev','laugh'));add('Screen glitch',()=>adm('ev','glitch'));
+  }else if(pg==='bun2'){own.si=own.si||0;
+    tog('Tiny Mr. Bun',A.bunTiny,flip('bunTiny'));tog('Mr. Bun spins',A.bunSpin,flip('bunSpin'));
+    tog('Upside-down Mr. Bun',A.bunFlip,flip('bunFlip'));tog('See-through Mr. Bun',A.bunGhost,flip('bunGhost'));
+    tog('Red eyes always',A.bunRedEyes,flip('bunRedEyes'));tog('Mr. Bun clones',A.bunClones,flip('bunClones'));
+    add('Send him to a random worker',()=>adm('bunrand'),{off:A.bunCtl||!play});tog('Customers dance',A.custDance,flip('custDance'));
+    add('Says: '+BSAY[own.si],()=>{own.si=(own.si+1)%BSAY.length},{fs:28});add('Make him say it',()=>adm('bunsay',own.si),{go:1});
+  }else if(pg==='party'){
+    add('Weather: '+({'':'clear',snow:'snow',burgers:'burger rain'}[A.weather||'']),()=>adm('weather'),{on:!!A.weather});tog('Blood-red fog',A.redFog,flip('redFog'));
+    tog('Big heads',A.bigHeads,flip('bigHeads'));tog('Hide name tags',A.noTags,flip('noTags'));
+    tog('Rainbow hands (all)',A.allRainbow,flip('allRainbow'));tog('Freeze everyone else',A.allFreeze,flip('allFreeze'));
+    tog('Night vision (all)',A.allNV,flip('allNV'));tog('Mute all voice chat',A.allMute,flip('allMute'));
+    add('+5 orders served',()=>adm('orders5'),{off:!play,go:1});add('Clock +1 hour',()=>adm('hourplus'),{off:!play});
+  }else if(pg==='helpers'){allOthers().slice(0,14).forEach(p=>{const h=(S.hl||[]).includes(p.i);add((h?'Remove helper: ':'Make helper: ')+pname(p),()=>adm('helper',p.i),{on:h,fs:28})});
   }else if(pg==='game'){
     add('Win this night',()=>adm('win'),{off:!play,go:1});add('Lose this night',()=>adm('lose'),{off:!play,danger:1});
     add('Restart this night',()=>adm('restart'));add('Jump to night '+(S.n%5+1),()=>adm('night'));
@@ -1042,6 +1065,7 @@ function drawOwn(){own.btns=ownBtns();own.tex.draw((g,w,h)=>{
   panelBg(g,w,h,OPAGES[pi][1]+(own.page==='players'&&pages(3)>1?' '+((own.pp||0)+1)+'/'+pages(3):''));
   if(!amOwner()){g.fillStyle='#f3e9dc';g.font='40px Arial';g.fillText('Only the owner can use this.',w/2,500);return}
   g.fillStyle='#bfae9c';g.font='30px Arial';g.textAlign='center';g.fillText('Page '+(pi+1)+' of '+OPAGES.length,w/2,975);
+  if(own.page==='helpers'){g.fillStyle='#bfae9c';g.font='28px Arial';g.fillText(allOthers().length?'Helpers get a smaller room and menu: kick, win/end night, mute. No ban.':'No other workers right now.',w/2,(allOthers().length?905:420),w-60)}
   if(own.page==='players'){const o=othersS(3,own.pp||0);if(!o.length){g.fillStyle='#bfae9c';g.font='38px Arial';g.fillText('No other workers right now.',w/2,420)}
     o.forEach((p,r)=>{g.textAlign='left';g.fillStyle=hex6(pcol(p));g.font='bold 40px Arial';g.fillText(pname(p)+(p.out?'  (caught)':''),44,184+r*240)})}
   drawBtns(g,own.btns,own.hover)})}
@@ -1060,7 +1084,63 @@ function drawAcc(){acc.btns=accBtns();acc.tex.draw((g,w,h)=>{panelBg(g,w,h,'WHO 
   if(pages(4)>1){g.fillStyle='#bfae9c';g.font='32px Arial';g.textAlign='center';g.fillText('Page '+((acc.pp||0)+1)+' of '+pages(4),w/2,790)}
   o.forEach((p,r)=>{g.textAlign='left';g.fillStyle=hex6(pcol(p));g.font='bold 46px Arial';g.fillText(pname(p),60,255+r*130,460)});
   drawBtns(g,acc.btns,acc.hover)})}
-function panelPress(h){if(!h||h.i<0)return false;sfx.play('click');try{h.P.btns[h.i].fn()}catch(e){report(e)}redrawLobby();setTimeout(()=>{drawOwn();drawAcc()},150);return true}
+function panelPress(h){if(!h||h.i<0)return false;sfx.play('click');try{h.P.btns[h.i].fn()}catch(e){report(e)}redrawLobby();setTimeout(()=>{drawOwn();drawAcc();drawHlp()},150);return true}
+
+// ================= Mr. Bun helpers (moderators) =================
+// The owner signs a helper's own device key, so a helper stays a helper in any room, even when the owner isn't online.
+let hKey=null,HKP=null;   // this device's helper key pair (made once, kept on this device)
+(async()=>{try{if(!window.crypto||!crypto.subtle)return;let j=null;try{j=JSON.parse(localStorage.getItem('mrbun-hk')||'null')}catch(e){}
+  if(!j||!j.d){const kp=await crypto.subtle.generateKey(ECDSA,true,['sign','verify']);j=await crypto.subtle.exportKey('jwk',kp.privateKey);try{localStorage.setItem('mrbun-hk',JSON.stringify(j))}catch(e){}}
+  hKey=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:j.x,y:j.y,d:j.d,ext:true},ECDSA,false,['sign']);HKP={x:j.x,y:j.y}}catch(e){}})();
+const certText=hp=>'mrbun-helper:'+hp.x+'.'+hp.y;
+const myCert=()=>{try{return localStorage.getItem('mrbun-cert')||''}catch(e){return''}};
+function saveCert(s){try{localStorage.setItem('mrbun-cert',s)}catch(e){}}
+function dropCert(){try{localStorage.removeItem('mrbun-cert')}catch(e){}}
+async function hkVerify(hp,text,sig){try{const k=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:hp.x,y:hp.y,ext:true},ECDSA,false,['verify']);return await crypto.subtle.verify(SIG,k,unb64(sig),new TextEncoder().encode(text))}catch(e){return false}}
+async function helperProve(nonce){const c=myCert();if(!c||!hKey||!nonce)return null;return{cert:c,sig:b64(await crypto.subtle.sign(SIG,hKey,new TextEncoder().encode('mrbun-helper-nonce:'+nonce)))}}
+async function helperVerify(id,p,d){const hp=p.hp;if(!hp||!p.nonce)return;if(!(await ownerVerify(certText(hp),String(d.cert||''))))return;
+  if(!(await hkVerify(hp,'mrbun-helper-nonce:'+p.nonce,String(d.sig||''))))return;if(sim.players.has(id)&&!sim.helpers.has(id)){sim.helpers.add(id);msgAll(nameOf(id)+' is a Mr. Bun helper')}}
+async function selfHelperCheck(){for(let i=0;i<20&&!HKP;i++)await new Promise(r=>setTimeout(r,250));const c=myCert();if(c&&HKP&&await ownerVerify(certText(HKP),c)&&sim.players.has(net.my))sim.helpers.add(net.my)}
+function certIssue(id,sig){const P=sim.players.get(id);const hp=id===net.my?HKP:P&&P.hp;if(!hp)return;
+  ownerVerify(certText(hp),sig).then(ok=>{if(!ok||!sim.players.has(id))return;sim.helpers.add(id);
+    if(id===net.my){saveCert(sig);hudMsg('You are now a Mr. Bun helper! Press Y for the helper menu.',6)}else send(net.conns.get(id),{t:'cert',sig});msgAll(nameOf(id)+' is now a Mr. Bun helper!')})}
+const amHelper=()=>!!(S&&S.hl&&S.hl.includes(net.my));
+function helpOK(){return !!(S&&(S.ow===net.my||(S.hl&&S.hl.includes(net.my))))}
+const HMSG=['Please be respectful','No spamming, please','Stay with your team!','Helpers are watching','Have fun, everyone!'];
+// the helper room: a smaller version of the manager room, off the west end of the back hallway
+const hlpM=M(0x2a1838);wall(-13,5,-8,5,hlpM);wall(-13,12.6,-8,12.6,hlpM);wall(-13,5,-13,12.6,hlpM);
+floorPlane(5,7.6,-10.5,8.8,M(0x2a1840),.006);{const c=new THREE.Mesh(new THREE.PlaneGeometry(5,7.6),M(0x221c26));c.rotation.x=Math.PI/2;c.position.set(-10.5,3,8.8);scene.add(c)}
+floorPlane(2.8,4,-10.6,8.8,M(0xb35cff),.009);floorPlane(2.5,3.7,-10.6,8.8,M(0x3a1a5a),.011);
+box(2.2,.45,.7,M(0x4a2a6a),-10.6,.22,12.1);box(2.2,.5,.2,M(0x4a2a6a),-10.6,.7,12.42);solid(-11.8,11.7,-9.4,12.6,false);
+cyl(.2,.16,.4,7,M(0x7a4a22),-12.5,.2,5.5);ico(.32,M(0x2e6a2a),-12.5,.72,5.5,scene,0);solid(-12.8,5.2,-12.2,5.8,false);
+light(-10.5,8.8,0xe0c8ff,12,5,2.7);
+const helpDoor=box(.08,2.2,1.4,M(0x5a2a8a),-8,1.1,9);
+plane(1.4,.4,label('HELPERS ONLY','#d8a8ff','Mr. Bun helpers'),-7.88,2.6,9,Math.PI/2);
+plane(1.6,.42,label("MR. BUN HELPERS",'#d8a8ff','keep the shift fair'),-12.88,2.68,7,Math.PI/2);
+// the helper menu: on a pedestal in the room, and on your hand with Y
+const hlp=panel(1024,1024);hlp.page='game';
+const hlpHand=panelMesh(hlp,.34,.34);scene.add(hlpHand);hlpHand.visible=false;
+const hped=new THREE.Group();hped.position.set(-12.2,0,8.8);scene.add(hped);
+cyl(.25,.35,1.05,8,M(0x241830),0,.52,0,hped);cyl(.32,.32,.05,8,M(0xb35cff),0,1.06,0,hped);
+const hlpPed=panelMesh(hlp,.6,.6);hlpPed.rotation.order='YXZ';hlpPed.rotation.y=Math.PI/2;hlpPed.rotation.x=-.45;hlpPed.position.set(0,1.38,0);hped.add(hlpPed);
+plane(.9,.3,label('HELPER MENU','#d8a8ff','or press Y anywhere'),0,1.98,0,Math.PI/2,hped);solid(-12.55,8.45,-11.85,9.15,false);
+function hlpBtns(){const B=[];if(!S||(!amHelper()&&!amOwner()))return B;const play=S.ph==='play';
+  if(hlp.page==='game'){hlp.mi=hlp.mi||0;const add=(k,lab,fn,o={})=>B.push({x:k%2?532:40,y:130+Math.floor(k/2)*110,w:452,h:96,lab,fn,...o});
+    add(0,'Win this night',()=>adm('win'),{go:1,off:!play});add(1,'End this night',()=>adm('lose'),{danger:1,off:!play});
+    add(2,'Restart this night',()=>adm('restart'));add(3,'Go to helper room',()=>teleportMe(-10.5,8.8));
+    add(6,'Show HELPER badge: '+((S.bd||[]).includes(net.my)?'ON':'OFF'),()=>adm('badge'),{on:(S.bd||[]).includes(net.my),fs:32});
+    add(4,'Msg: '+HMSG[hlp.mi],()=>{hlp.mi=(hlp.mi+1)%HMSG.length},{fs:28});add(5,'Send message',()=>adm('hsay',hlp.mi),{go:1});
+  }else{hlp.pp=Math.min(hlp.pp||0,pages(4)-1);othersS(4,hlp.pp).forEach((p,r)=>{const y=170+r*180,prot=p.i===S.ow||(S.hl||[]).includes(p.i),mu=(S.vm||[]).includes(p.i);
+      [['Kick',()=>adm('kick',p.i),{danger:1,off:prot}],['Bring',()=>adm('bring',p.i),{off:p.out||p.i===S.ow}],['Go to',()=>teleportMe(p.h[0]+.8,p.h[2]+.8)],[mu?'Unmute':'Mute voice',()=>adm('vmute',p.i),{on:mu,off:p.i===S.ow}]]
+        .forEach(([lab,fn,o],j)=>B.push({x:40+j*240,y:y+44,w:220,h:80,lab,fn,fs:32,...(o||{})}))});
+    if(pages(4)>1){B.push({x:40,y:860,w:300,h:56,lab:'< Players',fn:()=>{hlp.pp=Math.max(0,hlp.pp-1)},off:hlp.pp<=0,fs:30});B.push({x:684,y:860,w:300,h:56,lab:'Players >',fn:()=>{hlp.pp=Math.min(pages(4)-1,hlp.pp+1)},off:hlp.pp>=pages(4)-1,fs:30})}}
+  B.push({x:40,y:926,w:944,h:76,lab:hlp.page==='game'?'PLAYERS >':'< GAME',fn:()=>{hlp.page=hlp.page==='game'?'players':'game'},go:1,fs:34});return B}
+function drawHlp(){hlp.btns=hlpBtns();hlp.tex.draw((g,w,h)=>{panelBg(g,w,h,hlp.page==='game'?'HELPER: GAME':'HELPER: PLAYERS');
+  if(!S||(!amHelper()&&!amOwner())){g.fillStyle='#f3e9dc';g.font='40px Arial';g.fillText('Only Mr. Bun helpers can use this.',w/2,500);return}
+  if(hlp.page==='players'){const o=othersS(4,hlp.pp||0);if(!o.length){g.fillStyle='#bfae9c';g.font='38px Arial';g.fillText('No other workers right now.',w/2,420)}
+    o.forEach((p,r)=>{g.textAlign='left';g.fillStyle=hex6(pcol(p));g.font='bold 38px Arial';g.fillText(pname(p)+(p.i===S.ow?'  (owner)':(S.hl||[]).includes(p.i)?'  (helper)':'')+(p.out?'  (caught)':''),44,200+r*180,940)})}
+  else{g.fillStyle='#bfae9c';g.font='30px Arial';g.fillText('Keep the shift fair. Kicked players can come back.',w/2,800,w-80)}
+  drawBtns(g,hlp.btns,hlp.hover)})}
 
 // --- owner actions (always carried out by the host, and only for the verified owner) ---
 function hudMsg(t,d=3.5){local.msg=t;local.msgT=d;hudKey=''}
@@ -1075,8 +1155,9 @@ function kickPlayer(p,ban){if(p.id===net.my){if(ban&&!bans.includes(DEV)){bans.p
 function bringPlayer(p,to){const o=sim.players.get(to);if(!o||p.id===to)return;const x=o.h[0]+o.f[0]*1.2,z=o.h[2]+o.f[2]*1.2;
   if(roomOf(o.h[0],o.h[2])==='manager')sim.mgr.add(p.id);if(p.id===net.my)teleportMe(x,z);else send(net.conns.get(p.id),{t:'tp',x,z})}
 function nearestVictim(from,r){const me=sim.players.get(from);if(!me)return null;let best=null,bd=r;for(const p of sim.players.values()){if(p.id===from||p.out)continue;const d=Math.hypot(p.h[0]-me.h[0],p.h[2]-me.h[2]);if(d<bd){bd=d;best=p}}return best}
+const HELP_ACTS=['kick','win','lose','restart','bring','hsay','vmute','badge'];   // what helpers may do (no ban)
 function runAdmin(pid,act,arg){
-  if(pid!==sim.owner)return;const A=sim.admin,P=sim.players.get(+arg),me=sim.players.get(pid);
+  if(pid!==sim.owner&&!(sim.helpers.has(pid)&&HELP_ACTS.includes(act)))return;const isOwn=pid===sim.owner;const A=sim.admin,P=sim.players.get(+arg),me=sim.players.get(pid);
   switch(act){
     case'fx':{const id=+(arg&&arg.id),k=String(arg&&arg.k);if(!sim.players.has(id)||!['inv','speed','freeze','noclip','reach','nv'].includes(k))break;const f=sim.fx.get(id)||{};f[k]=!f[k];sim.fx.set(id,f);break}
     case'size':if(P){const f=sim.fx.get(P.id)||{};f.size={normal:'giant',giant:'tiny',tiny:'normal'}[f.size||'normal'];sim.fx.set(P.id,f)}break;
@@ -1090,8 +1171,13 @@ function runAdmin(pid,act,arg){
     case'say':{const t=OMSG[+arg];if(t)msgAll('OWNER: '+t,5);break}
     case'allsize':A.allSize={normal:'giant',giant:'tiny',tiny:'normal'}[A.allSize||'normal'];break;
     case'bringall':for(const q of sim.players.values())if(q.id!==pid)bringPlayer(q,pid);break;
+    case'weather':A.weather={'':'snow',snow:'burgers',burgers:''}[A.weather||''];break;
+    case'bunrand':if(!A.bunCtl&&sim.phase==='play'){const vs=[...sim.players.values()].filter(q=>!q.out);const v=vs[Math.random()*vs.length|0];if(v){const b=sim.bun,n=nearestOpen(cellI(v.h[0]+v.f[0]*2,v.h[2]+v.f[2]*2));b.x=GX0+((n%GW)+.5)*CS;b.z=GZ0+(((n/GW)|0)+.5)*CS;b.path=[];b.target=-1;b.wait=2}}break;
+    case'bunsay':{const i=Math.max(0,Math.min(BSAY.length-1,+arg|0));for(const q of sim.players.values()){if(q.id===net.my)bunSay(i);else send(net.conns.get(q.id),{t:'bsay',i})}break}
+    case'orders5':if(sim.phase==='play'){sim.served+=5;sfxAll('serve');const q=QUOTA[sim.night-1];if(sim.served>=q)setTimeout(()=>simEnd(sim.night>=5?'win':'night'),1200)}break;
+    case'hourplus':if(sim.phase==='play')sim.t=Math.min(sim.t+SHIFT/6,SHIFT-10);break;
     case'lights':A.lights=!A.lights;break;case'cust':if(sim.phase==='play')spawnCustomer();break;
-    case'tog':{const key=String(arg);if(['bunHide','pet','bunBig','disco','clockStop','fogOff','fastCook','noBurn','infStock','allInv','allSpeed','rush','noCust','easy','pattyRain','dblPay','dance','rainbow','custBun','custFreeze','ghostMe'].includes(key))A[key]=!A[key];break}
+    case'tog':{const key=String(arg);if(['bunHide','pet','bunBig','disco','clockStop','fogOff','fastCook','noBurn','infStock','allInv','allSpeed','rush','noCust','easy','pattyRain','dblPay','dance','rainbow','custBun','custFreeze','ghostMe','bunTiny','bunSpin','bunFlip','bunGhost','bunRedEyes','bunClones','custDance','redFog','bigHeads','noTags','allRainbow','allFreeze','allNV','allMute'].includes(key))A[key]=!A[key];break}
     case'bunspd':A.bunSpd={normal:'fast',fast:'slow',slow:'normal'}[A.bunSpd||'normal'];break;
     case'summon':if(me&&!A.bunCtl){const b=sim.bun,n=nearestOpen(cellI(me.h[0]+me.f[0]*1.5,me.h[2]+me.f[2]*1.5));b.x=GX0+((n%GW)+.5)*CS;b.z=GZ0+(((n/GW)|0)+.5)*CS;b.path=[];b.target=-1;b.wait=3}break;
     case'cust5':for(let i=0;i<5;i++)if(sim.phase==='play')spawnCustomer();break;
@@ -1105,23 +1191,38 @@ function runAdmin(pid,act,arg){
     case'unban':bans=[];saveBans();break;
     case'kill':if(P&&P.id!==pid)killPlayer(P);break;
     case'killnear':{const v=nearestVictim(pid,2.2);if(v)killPlayer(v);break}
-    case'kick':case'ban':if(P&&P.id!==pid)kickPlayer(P,act==='ban');break;
-    case'bring':if(P)bringPlayer(P,pid);break;
+    case'kick':case'ban':if(P&&P.id!==pid&&(isOwn||(P.id!==sim.owner&&!sim.helpers.has(P.id))))kickPlayer(P,act==='ban');break;
+    case'bring':if(P&&(isOwn||P.id!==sim.owner))bringPlayer(P,pid);break;
+    case'badge':if(sim.badge.has(pid))sim.badge.delete(pid);else sim.badge.add(pid);break;   // show OWNER / HELPER over your head
+    case'hsay':{const t=HMSG[+arg];if(t)msgAll((isOwn?'OWNER':'HELPER '+nameOf(pid))+': '+t,5);break}
+    case'vmute':if(P&&P.id!==pid&&P.id!==sim.owner){if(sim.vmute.has(P.id))sim.vmute.delete(P.id);else sim.vmute.add(P.id);msgTo(P,sim.vmute.has(P.id)?'A helper muted your voice chat.':'Your voice chat is back on.',4)}break;
+    case'helper':{if(!isOwn||!P||P.id===pid)break;
+      if(sim.helpers.has(P.id)){sim.helpers.delete(P.id);if(P.id===net.my)dropCert();else send(net.conns.get(P.id),{t:'uncert'});msgAll(nameOf(P.id)+' is no longer a helper');break}
+      const hp=P.id===net.my?HKP:P.hp;if(!hp){msgTo(me,'That player needs to update their game first.',4);break}
+      if(pid===net.my)ownerSign(certText(hp)).then(sig=>certIssue(P.id,sig));else send(net.conns.get(pid),{t:'certreq',id:P.id,hp});break}
     case'allow':if(P&&P.id!==pid){sim.mgr.has(P.id)?sim.mgr.delete(P.id):sim.mgr.add(P.id)}break;
     case'allowall':for(const p of sim.players.values())if(p.id!==pid)sim.mgr.add(p.id);break;
     case'lock':sim.mgr.clear();break;
   }
 }
-function toggleOwn(){if(!amOwner()||local.mode!=='game')return;ownHand.visible=!ownHand.visible;own.page='main';drawOwn();sfx.play(ownHand.visible?'click':'tick')}
+function toggleOwn(){if(local.mode!=='game')return;if(!amOwner()){if(amHelper()){hlpHand.visible=!hlpHand.visible;hlp.page='game';drawHlp();sfx.play(hlpHand.visible?'click':'tick')}return}ownHand.visible=!ownHand.visible;own.page='main';drawOwn();sfx.play(ownHand.visible?'click':'tick')}
+// people in VR can physically walk through walls. Anyone whose head ends up in the owner's room or the helper room
+// without permission (or out past those walls) gets sent back to spawn.
+function roomGuard(dt){if(local.mode!=='game'||!S||local.calib)return;local.guardT=Math.max(0,(local.guardT||0)-dt);if(local.guardT>0)return;
+  camera.getWorldPosition(v1);const r=roomOf(v1.x,v1.z);
+  if((r==='manager'&&!mgrOK())||(r==='helper'&&!helpOK())){local.guardT=.4;placeAtSpawn();sfx.play('leave');hudMsg('No sneaking into '+(r==='manager'?'the owner\'s room':'the helper room')+'! Back to spawn.',4)}}
 let panT=0;
-function updateOwner(dt){
+function updateOwner(dt){roomGuard(dt);
   if(ownHand.visible){   // float the menu just above your left hand (or in front of you on a screen), always facing you
     camera.getWorldPosition(v1);
     if(local.xr&&myHands.left.g.parent!==camera){myHands.left.g.getWorldPosition(v2);v2.y+=.2}else{camera.getWorldDirection(fwd);v2.copy(v1).addScaledVector(fwd,.55)}
     ownHand.position.copy(v2);ownHand.lookAt(v1);
     if(!amOwner()||local.mode!=='game')ownHand.visible=false}
-  mgrDoor.visible=!mgrOK();
-  panT-=dt;camera.getWorldPosition(v1);if(panT<=0&&(ownHand.visible||v1.x>5)){panT=.5;drawOwn();drawAcc()}
+  if(hlpHand.visible){camera.getWorldPosition(v1);
+    if(local.xr&&myHands.left.g.parent!==camera){myHands.left.g.getWorldPosition(v2);v2.y+=.2}else{camera.getWorldDirection(fwd);v2.copy(v1).addScaledVector(fwd,.55)}
+    hlpHand.position.copy(v2);hlpHand.lookAt(v1);if(!amHelper()||local.mode!=='game')hlpHand.visible=false}
+  mgrDoor.visible=!mgrOK();helpDoor.visible=!helpOK();
+  panT-=dt;camera.getWorldPosition(v1);if(panT<=0&&(ownHand.visible||hlpHand.visible||v1.x>5||v1.x<-7)){panT=.5;drawOwn();drawAcc();drawHlp()}
 }
 drawOwn();drawAcc();
 
@@ -1325,19 +1426,22 @@ function applyState(dt){
     v.sd+=Math.hypot(v.g.position.x-ox,v.g.position.z-oz);if(v.sd>.65){v.sd=0;sfx.play('cstep',v.g.position.x,v.g.position.z)}v.g.rotation.y=angLerp(v.g.rotation.y,ry,kk);
     {let ty=0;if(local.stare>0){camera.getWorldPosition(sv3);ty=Math.max(-1.5,Math.min(1.5,wrapA(Math.atan2(sv3.x-v.g.position.x,sv3.z-v.g.position.z)-v.g.rotation.y)))}v.hd.rotation.y+=(ty-v.hd.rotation.y)*Math.min(1,dt*6)}   // when they stare, they ALL look at you
     v.g.position.y=state==='wait'?0:Math.abs(Math.sin(now*6))*.04;
-    {const cb=!!(S.ad&&S.ad.custBun);if(cb!==!!v.cb){v.cb=cb;if(cb&&!v.bh){v.bh=bunHead(v.hd);v.bh.head.scale.setScalar(.5);v.bh.head.position.y=-.1;v.bh.teeth.visible=false}v.hdOrig.forEach(o=>o.visible=!cb);if(v.bh)v.bh.head.visible=cb}}v.sp.visible=state!=='leave'}
+    {const cb=!!(S.ad&&S.ad.custBun);if(cb!==!!v.cb){v.cb=cb;if(cb&&!v.bh){v.bh=bunHead(v.hd);v.bh.head.scale.setScalar(.5);v.bh.head.position.y=-.1;v.bh.teeth.visible=false}v.hdOrig.forEach(o=>o.visible=!cb);if(v.bh)v.bh.head.visible=cb}}
+    if(S.ad&&S.ad.custDance){const ph=now*7+(+id||0)*1.3;v.g.position.y=Math.abs(Math.sin(ph))*.16;v.g.rotation.y=now*2.6+(+id||0)}v.sp.visible=state!=='leave'}
   syncItems(dt,kk);
   for(const[id,v]of custVis)if(!seen.has(id)){scene.remove(v.g);targets.splice(targets.indexOf(v.g),1);custVis.delete(id)}
   const here=new Set();let me=null;
   for(const p of S.pl){if(p.i===net.my){me=p;continue}here.add(p.i);
     let a=avatars.get(p.i);if(!a){a=makeAvatar(p.i);avatars.set(p.i,a);a.head.position.fromArray(p.h)}
     const lk=p.lk||['Worker '+(p.i+1),PCOL[p.i%PCOL.length],'cap','none','blue','none'],lkey=lk.join('|');if(a.lk!==lkey){a.lk=lkey;dressAvatar(a,lk)}
-    const show=!p.out&&!p.bun&&!(S.ad&&S.ad.ghostMe&&p.i===S.ow);a.head.visible=a.tag.visible=show;a.hands.forEach(h=>h.g.visible=show);
+    const show=!p.out&&!p.bun&&!(S.ad&&S.ad.ghostMe&&p.i===S.ow);a.head.visible=show;a.tag.visible=show&&!(S.ad&&S.ad.noTags);a.head.scale.setScalar(S.ad&&S.ad.bigHeads?2.2:1);a.hands.forEach(h=>h.g.visible=show);
+    {const bd=(S.bd||[]).includes(p.i)?(p.i===S.ow?'OWNER':(S.hl||[]).includes(p.i)?'MR. BUN HELPER':''):'',lk2=p.lk||[],bk=bd+'|'+lk2.join('|');
+      if(a.bk!==bk){a.bk=bk;const old=a.tag.material.map;a.tag.material.map=bd?label(lk2[0]||nameOf(p.i),bd==='OWNER'?'#f2b705':'#d8a8ff','\u2605 '+bd+' \u2605'):label(lk2[0]||nameOf(p.i),hex6(lk2[1]??PCOL[p.i%PCOL.length]));a.tag.material.needsUpdate=true;old&&old.dispose();a.tag.scale.set(bd?.62:.5,bd?.233:.19,1)}}
     a.head.position.lerp(v2.fromArray(p.h),k);a.head.quaternion.slerp(q1.fromArray(p.hq),k);a.tag.position.copy(a.head.position);a.tag.position.y+=.36;
     [[p.l,p.lq,p.lc],[p.r,p.rq,p.rc]].forEach(([pos,qt,c],j)=>{const h=a.hands[j];h.g.position.lerp(v2.fromArray(pos),k);h.g.quaternion.slerp(q1.fromArray(qt),k);h.setCurl(c||0)})}
   for(const[id,a]of avatars)if(!here.has(id)){scene.remove(a.head,a.tag);a.hands.forEach(h=>scene.remove(h.g));avatars.delete(id)}
   local.me=me?{inv:me.inv?me.inv.split(','):[],out:!!me.out,alone:!!me.al,msg:me.m}:null;
-  bunMat.pupil.emissive.setHex(S.h?0xff1a00:0);bunMat.pupil.color.setHex(S.h?0xff2200:0x080808);bun.teeth.visible=!!S.h;bun.smile.visible=!S.h;
+  {const re=S.h||(S.ad&&S.ad.bunRedEyes);bunMat.pupil.emissive.setHex(re?0xff1a00:0);bunMat.pupil.color.setHex(re?0xff2200:0x080808)}bun.teeth.visible=!!S.h;bun.smile.visible=!S.h;
   const AD=S.ad||{};const meBun=!!(S.bc&&S.ow===net.my);bun.g.visible=!AD.bunHide;bun.head.visible=!meBun;   // as Mr. Bun you see your own body and arms, just not the inside of your head
   for(const m of bunRedMats)if(AD.rainbow)m.color.setHSL((performance.now()/1400)%1,.9,.5);else m.color.setHex(0xb3201a);
   if(local.scare>0)return;
@@ -1346,12 +1450,15 @@ function applyState(dt){
   if(mode==='walk'){local.bwalkT=(local.bwalkT||0)-dt;if(local.bwalkT<=0){local.bwalkT=.5;sfx.play('cstep',bx,bz)}}
   bun.g.position.x+=(bx-bun.g.position.x)*kk;bun.g.position.z+=(bz-bun.g.position.z)*kk;bun.g.rotation.y=angLerp(bun.g.rotation.y,bry,kk);bun.g.scale.setScalar(AD.bunBig?1.6:1);
   animBun(mode,dt);
+  bun.g.scale.multiplyScalar(AD.bunTiny?.5:1);
+  if(AD.bunSpin)bun.g.rotation.y=(performance.now()/250)%(Math.PI*2);
+  bun.g.rotation.z=AD.bunFlip?Math.PI:0;if(AD.bunFlip)bun.g.position.y+=2.35*bun.g.scale.y;
 }
 let walkPh=0;
 // when the owner is Mr. Bun, his arms reach for wherever the owner's hands are
 const armDown=new THREE.Vector3(0,-1,0),armV=new THREE.Vector3(),armS=new THREE.Vector3(),armQ=new THREE.Quaternion();
 function bunArms(){const ow=S.pl.find(p=>p.i===S.ow);if(!ow)return;bun.g.updateWorldMatrix(true,false);bun.g.getWorldQuaternion(armQ).invert();
-  [[0,-1,'left','l'],[1,1,'right','r']].forEach(([i,s,hk,pk])=>{
+  [[0,-1,'right','r'],[1,1,'left','l']].forEach(([i,s,hk,pk])=>{
     if(ow.i===net.my)myHands[hk].g.getWorldPosition(armV);else if(ow[pk])armV.fromArray(ow[pk]);else return;
     armS.set(s*.36,1.6,0);bun.g.localToWorld(armS);armV.sub(armS);if(armV.lengthSq()<1e-4)return;armV.applyQuaternion(armQ).normalize();
     bun.arms[i].quaternion.setFromUnitVectors(armDown,armV)})}
@@ -1507,6 +1614,46 @@ function updateSurvive(dt){
     ce.set(c.rx+t*c.sp,c.ry+t*c.sp*.7,0);cq.setFromEuler(ce);cp.set(c.x,c.y,c.z);cm4.compose(cp,cq,cs);confM.setMatrixAt(i,cm4)});
   confM.instanceMatrix.needsUpdate=true}
 
+// ================= more owner toys: weather, clones, speech bubbles =================
+// weather: snow or burger rain falling around you
+const WN=360,wxM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({fog:false}),WN);wxM.visible=false;wxM.frustumCulled=false;scene.add(wxM);
+const wxP=[];for(let i=0;i<WN;i++){wxP.push({x:0,y:-99,z:0,v:1,s:1,ph:Math.random()*7});wxM.setColorAt(i,new THREE.Color(0xffffff))}
+let wxKind='';const BCOL=[0xc98a3a,0x6a3a1a,0x5fb04a,0xf2d23a,0xd23a2a,0xe8c07a];
+function wxSpawn(c,top){camera.getWorldPosition(sv3);c.x=sv3.x+(Math.random()-.5)*14;c.z=sv3.z+(Math.random()-.5)*14;c.y=top?3+Math.random()*1.5:Math.random()*4;
+  if(wxKind==='snow'){c.v=.35+Math.random()*.35;c.s=.025+Math.random()*.02}else{c.v=1.4+Math.random()*1.2;c.s=.06+Math.random()*.06}}
+function updateWeather(dt){const k=(local.mode==='game'&&S&&S.ad&&S.ad.weather)||'';
+  if(k!==wxKind){wxKind=k;wxM.visible=!!k;if(k){wxP.forEach((c,i)=>{wxSpawn(c,false);wxM.setColorAt(i,new THREE.Color(k==='snow'?0xf4f8ff:pick(BCOL)))});wxM.instanceColor.needsUpdate=true}}
+  if(!wxKind)return;const t=performance.now()/1000;
+  wxP.forEach((c,i)=>{c.y-=c.v*dt;c.x+=Math.sin(t+c.ph)*dt*(wxKind==='snow'?.3:.05);if(c.y<0)wxSpawn(c,true);
+    ce.set(t*(wxKind==='snow'?.5:2)+c.ph,t+c.ph,0);cq.setFromEuler(ce);cp.set(c.x,c.y,c.z);cs.set(c.s,wxKind==='snow'?c.s:c.s*.45,c.s);cm4.compose(cp,cq,cs);wxM.setMatrixAt(i,cm4)});
+  cs.set(1,1,1);wxM.instanceMatrix.needsUpdate=true}
+// three Mr. Bun clones that copy everything he does
+const clones=[];
+function updateClones(){const on=!!(local.mode==='game'&&S&&S.ad&&S.ad.bunClones&&bun.g.visible);
+  if(on&&!clones.length)for(let i=0;i<3;i++)clones.push(makeBun());
+  clones.forEach((c,i)=>{c.g.visible=on;if(!on)return;const a=bun.g.rotation.y+Math.PI+(i-1)*.9;
+    c.g.position.set(bun.g.position.x+Math.sin(a)*1.6,bun.g.position.y,bun.g.position.z+Math.cos(a)*1.6);c.g.rotation.copy(bun.g.rotation);c.g.scale.copy(bun.g.scale);
+    c.arms.forEach((m,j)=>m.quaternion.copy(bun.arms[j].quaternion));c.legs.forEach((m,j)=>m.quaternion.copy(bun.legs[j].quaternion));c.head.rotation.copy(bun.head.rotation);
+    c.teeth.visible=bun.teeth.visible;c.smile.visible=bun.smile.visible})}
+// "Mr. Bun says..." speech bubble
+const BSAY=['I see you...','Want a burger?','Smile for me!','Don\'t be alone...','Order up!','Hehehe...'];
+const sayTex=ctex(512,160,()=>{}),saySp=new THREE.Sprite(new THREE.SpriteMaterial({map:sayTex,fog:false,depthTest:false}));saySp.scale.set(1.3,.4,1);saySp.renderOrder=9;saySp.visible=false;scene.add(saySp);
+function bunSay(i){const t=BSAY[i]||BSAY[0];sayTex.draw((g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#fff8ec';rr(g,6,6,w-12,h-40,34);g.fill();g.beginPath();g.moveTo(w/2-24,h-36);g.lineTo(w/2,h-4);g.lineTo(w/2+24,h-36);g.fill();
+  g.fillStyle='#8a1410';g.font='bold 54px Arial';g.textAlign='center';g.fillText(t,w/2,82,w-40)});local.sayT=4.5;saySp.visible=true;sfx.play('laugh',bun.g.position.x,bun.g.position.z)}
+function updateSay(dt){if(!saySp.visible)return;local.sayT-=dt;saySp.position.set(bun.g.position.x,bun.g.position.y+2.75*bun.g.scale.y,bun.g.position.z);if(local.sayT<=0||local.mode!=='game')saySp.visible=false}
+// see-through Mr. Bun
+const bunAllMats=[];bun.g.traverse(o=>{if(o.isMesh&&!bunAllMats.includes(o.material))bunAllMats.push(o.material)});let bunGhostOn=false;
+function setBunGhost(on){if(on===bunGhostOn)return;bunGhostOn=on;for(const m of bunAllMats){m.transparent=on;m.opacity=on?.3:1;m.depthWrite=!on;m.needsUpdate=true}}
+const fogBase=scene.fog.color.getHex();
+function updateOwnerToys(dt){const AD=(local.mode==='game'&&S&&S.ad)||{};
+  updateWeather(dt);updateClones();updateSay(dt);setBunGhost(!!AD.bunGhost);
+  const red=!!AD.redFog;scene.fog.color.setHex(red?0x4a0404:fogBase);scene.background.setHex(red?0x4a0404:fogBase);
+  // everyone's gloves go rainbow
+  const rb=!!AD.allRainbow,hue=(performance.now()/900)%1;
+  if(rb){for(const a of avatars.values())a.hands.forEach(h=>h.gloveM.color.setHSL(hue,1,.55));for(const h of Object.values(myHands))h.gloveM.color.setHSL(hue,1,.55)}
+  else if(local.rbw){for(const a of avatars.values())a.lk='';applyMyLook()}   // put the normal gloves back
+  local.rbw=rb}
+
 // ================= security monitor (office) =================
 const mapBg=document.createElement('canvas');mapBg.width=160;mapBg.height=400;{const g=mapBg.getContext('2d');g.fillStyle='#06120a';g.fillRect(0,0,160,400);
   for(const s of solids){g.fillStyle=s.tall?'#2f6a3a':'#1c3a22';g.fillRect((8-s.x2)*10,(18-s.z2)*10,(s.x2-s.x1)*10,(s.z2-s.z1)*10)}
@@ -1575,7 +1722,7 @@ renderer.setAnimationLoop(()=>{
   local.msgT-=dt;
   if(net.pub&&local.mode==='menu'&&S&&S.ph==='play')enterPlay();   // someone started the public shift: everyone outside goes in
   if(S)applyState(dt);else if(local.mode!=='calib'){camera.getWorldPosition(v1);bun.g.rotation.y=Math.atan2(v1.x-bun.g.position.x,v1.z-bun.g.position.z);animBun('wave',dt)}
-  updateLocalFx(dt);updateScary(dt);updateSurvive(dt);updateVoice(dt);updateRecCam(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
+  updateLocalFx(dt);updateScary(dt);updateSurvive(dt);updateVoice(dt);updateRecCam(dt);updateOwnerToys(dt);updateMonitor(dt);updateOwner(dt);updateMirrors();updateAim();
   }catch(e){report(e)}
   try{drawHUD();updateTouchUI()}catch(e){report(e)}
   try{renderer.render(scene,camera)}catch(e){report(e)}
@@ -1608,7 +1755,7 @@ tbtn('tOwn',()=>toggleOwn());tbtn('tMic',()=>toggleMic());
 tbtn('tExit',()=>{if(local.mode==='menu'){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}});
 function updateTouchUI(){if(!TOUCH)return;const on=!local.xr&&(local.mode==='game'||local.mode==='menu');
   $('touch').classList.toggle('hide',!on);$('rotate').classList.toggle('hide',!on||innerHeight<=innerWidth);if(!on)return;
-  $('tOwn').classList.toggle('hide',!(local.mode==='game'&&amOwner()));$('tExit').classList.toggle('hide',local.mode!=='menu');$('tMic').classList.toggle('on',!!(VC.mic&&!VC.muted))}
+  $('tOwn').classList.toggle('hide',!(local.mode==='game'&&(amOwner()||amHelper())));$('tOwn').textContent=amOwner()?'OWNER':'HELPER';$('tExit').classList.toggle('hide',local.mode!=='menu');$('tMic').classList.toggle('on',!!(VC.mic&&!VC.muted))}
 
 // ================= recording camera (B = camera, A = record) =================
 const REC={mode:'off',mr:null,chunks:[],files:[],acc:0,start:0,pv:0};
@@ -1637,7 +1784,7 @@ function cycleCam(){const nx={off:'hand',hand:'tripod',tripod:'follow',follow:'o
   hudMsg({hand:'Camera in your hand. B = tripod, A = record',tripod:'Camera left on a tripod. B = follow mode',follow:'Camera follows you. B = put it away',off:'Camera put away'}[nx],3);drawCamLab()}
 function pickMime(){for(const m of['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return''}
 function toggleRec(){if(REC.mr){recStop();return}if(REC.mode==='off')cycleCam();if(!recR||!window.MediaRecorder){hudMsg('Recording isn\'t supported here.');return}
-  try{const vs=recCv.captureStream(30),tr=[...vs.getVideoTracks()];if(sfx.ctx){if(!REC.aud){REC.aud=sfx.ctx.createMediaStreamDestination();sfx.out.connect(REC.aud)}tr.push(...REC.aud.stream.getAudioTracks())}
+  try{const vs=recCv.captureStream(30),tr=[...vs.getVideoTracks()];if(sfx.ctx){if(!REC.aud){REC.aud=sfx.ctx.createMediaStreamDestination();sfx.out.connect(REC.aud)}if(VC.gain&&!REC.mic){VC.gain.connect(REC.aud);REC.mic=1}tr.push(...REC.aud.stream.getAudioTracks())}
     const mime=pickMime(),mr=new MediaRecorder(new MediaStream(tr),mime?{mimeType:mime,videoBitsPerSecond:4e6}:undefined);REC.chunks=[];REC.ext=mime.includes('mp4')?'mp4':'webm';
     mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};mr.onstop=saveRec;mr.start(1000);REC.mr=mr;REC.start=performance.now();recDot.material.color.setHex(0xff1a10);sfx.play('beep');hudMsg('Recording...',2)}catch(e){report(e)}
   drawCamLab()}
@@ -1664,7 +1811,7 @@ function updateRecCam(dt){if(REC.mode==='off'||!recR)return;
 
 // ================= voice chat: talk to the people near you =================
 const VC={mic:null,src:null,gain:null,dest:null,muted:false,calls:new Map(),checkT:0};
-function vcGraph(){if(VC.dest||!sfx.ctx)return;const c=sfx.ctx;VC.gain=c.createGain();VC.gain.gain.value=0;VC.dest=c.createMediaStreamDestination();VC.gain.connect(VC.dest)}
+function vcGraph(){if(VC.dest||!sfx.ctx)return;const c=sfx.ctx;VC.gain=c.createGain();VC.gain.gain.value=0;VC.dest=c.createMediaStreamDestination();VC.gain.connect(VC.dest);if(REC.aud&&!REC.mic){VC.gain.connect(REC.aud);REC.mic=1}}
 function vcGain(){if(VC.gain)VC.gain.gain.value=VC.mic&&!VC.muted?1:0;drawMic()}
 async function vcEnable(){sfx.init();vcGraph();if(VC.mic)return true;
   try{VC.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});VC.src=sfx.ctx.createMediaStreamSource(VC.mic);VC.src.connect(VC.gain);VC.muted=false;sv('mrbun-vc',1);vcGain();vcBtnText();return true}
@@ -1685,7 +1832,8 @@ function updateVoice(dt){
   if(!(local.mode==='game'||(local.mode==='menu'&&net.pub))||!S||!net.peer){if(VC.calls.size)for(const k of[...VC.calls.keys()])vcDrop(k);return}
   const c=sfx.ctx;if(!c)return;camera.getWorldPosition(sv3);camera.getWorldDirection(fwd);const L=c.listener;
   if(L.forwardX){setP(L,sv3.x,sv3.y,sv3.z);L.forwardX.value=fwd.x;L.forwardY.value=fwd.y;L.forwardZ.value=fwd.z;L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(sv3.x,sv3.y,sv3.z);L.setOrientation(fwd.x,fwd.y,fwd.z,0,1,0)}
-  for(const e of VC.calls.values()){const a=avatars.get(e.pid);if(e.pn&&a)setP(e.pn,a.head.position.x,a.head.position.y,a.head.position.z)}
+  for(const e of VC.calls.values()){const mu=!!((S.vm&&S.vm.includes(e.pid))||(S.ad&&S.ad.allMute&&e.pid!==S.ow));if(e.pn&&mu!==!!e.mu){e.mu=mu;try{if(mu)e.pn.disconnect();else e.pn.connect(sfx.out)}catch(_){}}
+    const a=avatars.get(e.pid);if(e.pn&&a)setP(e.pn,a.head.position.x,a.head.position.y,a.head.position.z)}
   VC.checkT-=dt;if(VC.checkT>0)return;VC.checkT=1;vcGraph();if(!VC.dest||!net.peer.open)return;
   const want=new Set();for(const p of S.pl){if(p.i===net.my||!p.pe)continue;want.add(p.pe);
     if(!VC.calls.has(p.pe)&&net.my<p.i){try{const call=net.peer.call(p.pe,VC.dest.stream,{metadata:{pid:net.my}});if(call)vcHook(call,p.i)}catch(e){}}}   // the lower id calls the higher one
