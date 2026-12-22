@@ -89,7 +89,7 @@ canvas{touch-action:none}
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.18 · Christmas Update<span id="ownerNote"></span></small>
+    <small>Version 1.20 · Christmas Update<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -361,15 +361,19 @@ function makeAvatar(i){
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:label('Worker '+(i+1),hex6(col)),fog:false}));tag.scale.set(.5,.19,1);scene.add(tag);
   // a neck and a body in your suit color (no arms or legs)
   const body=new THREE.Group(),suitM=M(col);scene.add(body);cyl(.048,.055,.12,7,M(0xe0ac69),0,-.17,.01,body);
-  box(.4,.55,.22,suitM,0,-.5,.03,body);box(.12,.2,.01,M(0xf4efe6),0,-.32,-.081,body);box(.04,.17,.012,M(0xb3201a),0,-.33,-.088,body);box(.41,.06,.23,M(0x2a1a14),0,-.74,.03,body);
+  box(.3,.55,.17,suitM,0,-.5,.03,body);box(.1,.2,.01,M(0xf4efe6),0,-.32,-.056,body);box(.034,.17,.012,M(0xb3201a),0,-.33,-.063,body);box(.31,.06,.18,M(0x2a1a14),0,-.74,.03,body);
   return{head,hands,tag,lk:'',body,suitM};
 }
 function dressAvatar(a,lk){dressHead(a.head,lk);if(a.body){a.suitM.color.setHex(lk[1]);skinify(a.body,lk[5])}a.hands.forEach(h=>{h.cuffM.color.setHex(lk[1]);setGlove(h,lk[4]);skinify(h.hg,lk[5])});
   if(a.tag){const old=a.tag.material.map;a.tag.material.map=label(lk[0],hex6(lk[1]));a.tag.material.needsUpdate=true;old&&old.dispose()}}
 const avatars=new Map();
 const bodyE=new THREE.Euler(0,0,0,'YXZ');
-function placeBody(a){const h=a.head,b=a.body;if(!b)return;b.visible=h.visible;if(!h.visible)return;bodyE.setFromQuaternion(h.quaternion,'YXZ');
-  a.by=a.by==null?bodyE.y:angLerp(a.by,bodyE.y,.12);b.position.copy(h.position);b.rotation.set(0,a.by,0);b.scale.setScalar(Math.max(.35,Math.min(2.6,h.position.y/1.6)))}
+// the body's size comes from the player's size setting (normal / giant / tiny), not from how high their head is,
+// so it doesn't grow and shrink when they crouch or look down. If the head gets low, the body squashes so it stays above the floor.
+function placeBody(a,pid){const h=a.head,b=a.body;if(!b)return;b.visible=h.visible;if(!h.visible)return;bodyE.setFromQuaternion(h.quaternion,'YXZ');
+  a.by=a.by==null?bodyE.y:angLerp(a.by,bodyE.y,.12);b.position.copy(h.position);b.rotation.set(0,a.by,0);
+  const f=S&&S.fx&&S.fx.find(x=>x[0]===pid),sz=f&&f[4]!=='normal'?f[4]:(S&&S.ad&&S.ad.allSize)||'normal',k=sz==='giant'?1.3:sz==='tiny'?.5:1;
+  a.bk2=a.bk2==null?k:a.bk2+(k-a.bk2)*.1;const kk=a.bk2,sy=Math.max(.25,Math.min(1,(h.position.y-.04)/(.78*kk)));b.scale.set(kk,kk*sy,kk)}
 const myHands={left:makeHand(-1,PCOL[0]),right:makeHand(1,PCOL[0])};
 function handsToCamera(){
   for(const[k,h]of Object.entries(myHands)){camera.add(h.g);h.g.position.set(k==='left'?-.2:.2,-.27,-.42);h.g.rotation.set(-.35,0,(k==='left'?-1:1)*Math.PI/2)} // screen test: palms down
@@ -929,7 +933,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 const ctrls=[0,1].map(i=>{
   const c=renderer.xr.getController(i);rig.add(c);
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-1)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));c.add(line);c.userData.line=line;
-  c.addEventListener('selectstart',()=>{aim(c);if(local.mode==='menu')return lobbyClick();if(local.mode==='game'){if(visorOn()&&laserGesture()&&fireLaser())return;use()}});
+  c.addEventListener('selectstart',()=>{aim(c);if((local.mode==='game'||local.mode==='menu')&&visorOn()){let g=false;try{g=laserGesture()}catch(e){report(e)}if(g&&fireLaser())return}if(local.mode==='menu')return lobbyClick();if(local.mode==='game')use()});
   return c});
 const grips=[0,1].map(i=>{const g=renderer.xr.getControllerGrip(i);rig.add(g);
   g.addEventListener('connected',e=>{const h=myHands[e.data.handedness];if(!h)return;g.add(h.g);h.g.position.set(0,0,0);h.g.rotation.set(0,0,0)});return g});
@@ -1302,7 +1306,7 @@ const rq=new THREE.Quaternion(),rv=new THREE.Vector3();
 function reflect(obj,src,Z0){src.getWorldPosition(rv);src.getWorldQuaternion(rq);obj.position.set(rv.x,rv.y,2*Z0-rv.z);obj.quaternion.set(-rq.x,-rq.y,rq.z,rq.w);obj.scale.z=-1}   // flipped front-to-back, like a real mirror
 function updateMirrors(){camera.getWorldPosition(v1);
   for(const m of mirrors){const inside=m.mgr?(v1.x>8&&v1.x<16&&v1.z>-9.6&&v1.z<m.Z0):(Math.abs(v1.x-m.cx)<5&&v1.z>-22&&v1.z<m.Z0);m.a.head.visible=inside;m.a.hands.forEach(h=>h.g.visible=inside);if(m.a.body)m.a.body.visible=inside;if(!inside)continue;
-    reflect(m.a.head,camera,m.Z0);placeBody(m.a);reflect(m.a.hands[0].g,myHands.right.g,m.Z0);reflect(m.a.hands[1].g,myHands.left.g,m.Z0);
+    reflect(m.a.head,camera,m.Z0);placeBody(m.a,net.my);reflect(m.a.hands[0].g,myHands.right.g,m.Z0);reflect(m.a.hands[1].g,myHands.left.g,m.Z0);
     m.a.hands[0].setCurl(myHands.right.c);m.a.hands[1].setCurl(myHands.left.c)}}
 
 // ================= CHRISTMAS UPDATE =================
@@ -1506,7 +1510,7 @@ function applyState(dt){
     const show=!p.out&&!p.bun&&!(S.ad&&S.ad.ghostMe&&p.i===S.ow);a.head.visible=show;a.tag.visible=show&&!(S.ad&&S.ad.noTags);a.head.scale.setScalar(S.ad&&S.ad.bigHeads?2.2:1);a.hands.forEach(h=>h.g.visible=show);
     {const bd=(S.bd||[]).includes(p.i)?(p.i===S.ow?'OWNER':(S.hl||[]).includes(p.i)?'MR. BUN HELPER':''):'',lk2=p.lk||[],bk=bd+'|'+lk2.join('|');
       if(a.bk!==bk){a.bk=bk;const old=a.tag.material.map;a.tag.material.map=bd?label(lk2[0]||nameOf(p.i),bd==='OWNER'?'#f2b705':'#d8a8ff','\u2605 '+bd+' \u2605'):label(lk2[0]||nameOf(p.i),hex6(lk2[1]??PCOL[p.i%PCOL.length]));a.tag.material.needsUpdate=true;old&&old.dispose();a.tag.scale.set(bd?.62:.5,bd?.233:.19,1)}}
-    a.head.position.lerp(v2.fromArray(p.h),k);a.head.quaternion.slerp(q1.fromArray(p.hq),k);a.tag.position.copy(a.head.position);a.tag.position.y+=.46;placeBody(a);
+    a.head.position.lerp(v2.fromArray(p.h),k);a.head.quaternion.slerp(q1.fromArray(p.hq),k);a.tag.position.copy(a.head.position);a.tag.position.y+=.46;placeBody(a,p.i);
     [[p.l,p.lq,p.lc],[p.r,p.rq,p.rc]].forEach(([pos,qt,c],j)=>{const h=a.hands[j];h.g.position.lerp(v2.fromArray(pos),k);h.g.quaternion.slerp(q1.fromArray(qt),k);h.setCurl(c||0)})}
   for(const[id,a]of avatars)if(!here.has(id)){scene.remove(a.head,a.tag,a.body);a.hands.forEach(h=>scene.remove(h.g));avatars.delete(id)}
   local.me=me?{inv:me.inv?me.inv.split(','):[],out:!!me.out,alone:!!me.al,msg:me.m}:null;
@@ -1727,21 +1731,27 @@ function updateOwnerToys(dt){const AD=(local.mode==='game'&&S&&S.ad)||{};
 // ================= the owner's LASER VISOR =================
 // Hand up beside your head + trigger (L on a keyboard, ZAP on a phone): a red beam shoots out of the visor.
 // It stuns Mr. Bun for 5 seconds and knocks out any other worker it hits.
-const visorOn=()=>!!(ownerKey&&prof.visor&&amOwner());
-function laserGesture(){camera.getWorldPosition(v1);camera.getWorldDirection(fwd);const rt=v2.set(-fwd.z,0,fwd.x).normalize();   // your right
-  for(const h of Object.values(myHands)){h.g.getWorldPosition(v3);const rx=v3.x-v1.x,ry=v3.y-v1.y,rz=v3.z-v1.z,d=Math.hypot(rx,ry,rz);
-    if(d<.3&&Math.abs(rx*rt.x+rz*rt.z)>.06&&Math.abs(rx*fwd.x+ry*fwd.y+rz*fwd.z)<.18)return true}return false}
-function fireLaser(){if(!visorOn()||local.mode!=='game')return false;const now=performance.now();if(now-(local.zapT||0)<1200)return true;local.zapT=now;
-  camera.getWorldPosition(v1);camera.getWorldDirection(fwd);adm('laser',{o:[v1.x,v1.y-.02,v1.z],d:[fwd.x,fwd.y,fwd.z]});return true}
-function laserShot(pid,arg){if(sim.phase!=='play'||!arg||!Array.isArray(arg.o)||!Array.isArray(arg.d))return;
+const visorOn=()=>!!(ownerKey&&prof.visor);
+const lzE=new THREE.Vector3(),lzH=new THREE.Vector3(),lzF=new THREE.Vector3();
+function laserGesture(){camera.getWorldPosition(lzE);camera.getWorldDirection(lzF);const k=rig.scale.x||1;
+  for(const h of Object.values(myHands)){h.g.getWorldPosition(lzH);const rx=lzH.x-lzE.x,ry=lzH.y-lzE.y,rz=lzH.z-lzE.z,d=Math.hypot(rx,ry,rz);
+    const side=Math.abs(rx*lzF.z-rz*lzF.x),ahead=rx*lzF.x+ry*lzF.y+rz*lzF.z;   // how far out to the side, and how far in front
+    if(d<.36*k&&Math.abs(ry)<.15*k&&side>.05*k&&ahead<.2*k&&ahead>-.25*k)return true}return false}   // up at head height, beside it (not hanging down at your side)
+function fireLaser(){if(!visorOn()||(local.mode!=='game'&&local.mode!=='menu'))return false;const now=performance.now();if(now-(local.zapT||0)<1000)return true;local.zapT=now;
+  camera.getWorldPosition(lzE);camera.getWorldDirection(lzF);const o=[lzE.x,lzE.y-.02,lzE.z],d=[lzF.x,lzF.y,lzF.z];
+  try{for(const s of renderer.xr.getSession()?.inputSources||[])s.gamepad?.hapticActuators?.[0]?.pulse?.(.8,120)}catch(e){}
+  if(S&&amOwner())adm('laser',{o,d});else showBeam(o,[o[0]+d[0]*12,o[1]+d[1]*12,o[2]+d[2]*12]);   // no shift running: just the beam
+  return true}
+function laserShot(pid,arg){if(!arg||!Array.isArray(arg.o)||!Array.isArray(arg.d))return;
   const o=arg.o.map(Number),d=arg.d.map(Number),dl=Math.hypot(...d)||1;d[0]/=dl;d[1]/=dl;d[2]/=dl;if(o.some(n=>!Number.isFinite(n))||d.some(n=>!Number.isFinite(n)))return;
   // how far until it hits a wall
   let lo=0,hi=25;if(los(o[0],o[2],o[0]+d[0]*hi,o[2]+d[2]*hi))lo=hi;else for(let k=0;k<14;k++){const m=(lo+hi)/2;if(los(o[0],o[2],o[0]+d[0]*m,o[2]+d[2]*m))lo=m;else hi=m}
   let len=Math.max(.5,lo);if(d[1]<-.05)len=Math.min(len,o[1]/-d[1]);   // or the floor
   const near=(x,y,z,r)=>{const t=(x-o[0])*d[0]+(y-o[1])*d[1]+(z-o[2])*d[2];if(t<0||t>len)return false;return Math.hypot(o[0]+d[0]*t-x,o[1]+d[1]*t-y,o[2]+d[2]*t-z)<r};
   const b=sim.bun,bs=sim.admin.bunBig?1.6:sim.admin.bunTiny?.5:1;
-  if(!sim.admin.bunCtl&&(near(b.x,1.3*bs,b.z,.75*bs)||near(b.x,2*bs,b.z,.5*bs))){b.stun=5;b.target=-1;b.path=[];sim.hunting=false;msgAll('The owner stunned Mr. Bun!',3)}
-  for(const q of sim.players.values())if(q.id!==pid&&!q.out&&!q.pending&&near(q.h[0],q.h[1]-.15,q.h[2],.4))laserKill(q);
+  const play=sim.phase==='play';
+  if(play&&!sim.admin.bunCtl&&(near(b.x,1.3*bs,b.z,.75*bs)||near(b.x,2*bs,b.z,.5*bs))){b.stun=5;b.target=-1;b.path=[];sim.hunting=false;msgAll('The owner stunned Mr. Bun!',3)}
+  if(play)for(const q of sim.players.values())if(q.id!==pid&&!q.out&&!q.pending&&near(q.h[0],q.h[1]-.15,q.h[2],.4))laserKill(q);
   const e=[o[0]+d[0]*len,o[1]+d[1]*len,o[2]+d[2]*len];
   for(const q of sim.players.values()){if(q.id===net.my)showBeam(o,e);else send(net.conns.get(q.id),{t:'beam',o,e})}}
 function laserKill(q){if(sim.phase!=='play'||q.out)return;q.out=true;dropAllOf(q.id);
@@ -1872,7 +1882,7 @@ tbtn('tOwn',()=>toggleOwn());tbtn('tMic',()=>toggleMic());tbtn('tZap',()=>fireLa
 tbtn('tExit',()=>{if(local.mode==='menu'){resetNet();local.mode='off';menuMesh.visible=false;$('menu').classList.remove('hide')}});
 function updateTouchUI(){if(!TOUCH)return;const on=!local.xr&&(local.mode==='game'||local.mode==='menu');
   $('touch').classList.toggle('hide',!on);$('rotate').classList.toggle('hide',!on||innerHeight<=innerWidth);if(!on)return;
-  $('tOwn').classList.toggle('hide',!((local.mode==='game'||local.mode==='menu')&&(amOwner()||amHelper())));$('tOwn').textContent=amOwner()?'OWNER':'HELPER';$('tExit').classList.toggle('hide',local.mode!=='menu');$('tMic').classList.toggle('on',!!(VC.mic&&!VC.muted));$('tZap').classList.toggle('hide',!(local.mode==='game'&&visorOn()))}
+  $('tOwn').classList.toggle('hide',!((local.mode==='game'||local.mode==='menu')&&(amOwner()||amHelper())));$('tOwn').textContent=amOwner()?'OWNER':'HELPER';$('tExit').classList.toggle('hide',local.mode!=='menu');$('tMic').classList.toggle('on',!!(VC.mic&&!VC.muted));$('tZap').classList.toggle('hide',!((local.mode==='game'||local.mode==='menu')&&visorOn()))}
 
 // ================= recording camera (B = camera, A = record) =================
 const REC={mode:'off',mr:null,chunks:[],files:[],acc:0,start:0,pv:0};
