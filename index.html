@@ -68,6 +68,15 @@ canvas{touch-action:none}
     <div class="row"><button id="vcBtn">Turn on voice chat</button><button id="gfx">Graphics: Fancy</button></div>
     <p id="recs" class="stat hide" style="line-height:1.7"></p>
     <p id="vrNote" class="stat" style="color:var(--mus);font-weight:600"></p>
+    <p id="diag" class="stat" style="font-size:12px;opacity:.7;word-break:break-word"></p>
+    <script>
+    // a little help line for "VR won't start": what this headset and browser report (works even if the game fails to load)
+    (function(){var errs=[];addEventListener('error',function(e){if(errs.length<2)errs.push((e.message||'error')+(e.lineno?' (line '+e.lineno+')':''))});
+      function show(){var ua=navigator.userAgent,m=ua.match(/OculusBrowser\/([\d.]+)/),dev=(ua.match(/Quest[^;)]*/)||[''])[0],d=document.getElementById('diag');if(!d)return;
+        var t='Help info: '+(window.__mrbunV||'?')+' | '+(m?'Meta Quest Browser '+m[1]:(ua.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||['other browser'])[0])+(dev?' | '+dev:'')+' | WebXR: '+(navigator.xr?'yes':'NO')+' | secure: '+(window.isSecureContext?'yes':'NO')+' | '+((function(){try{return window.self!==window.top}catch(e){return true}})()?'INSIDE ANOTHER PAGE':'opened directly')+' | game: '+(window.__mrbunLoaded?'loaded':'NOT LOADED');
+        if(errs.length)t+=' | error: '+errs.join(' / ');d.textContent=t}
+      setTimeout(show,4000);setTimeout(show,10000);addEventListener('focus',show)})();
+    </script>
     <details>
       <summary>How to play</summary>
       <ol>
@@ -97,7 +106,7 @@ canvas{touch-action:none}
       </ol>
       <p style="margin:8px 0 0">Quest: left stick moves, right stick turns, trigger uses things, squeeze to make a fist. Computer test: WASD moves, mouse looks, click uses, Esc frees the mouse.</p>
     </details>
-    <small>Version 1.44 · The Final Night Update<span id="ownerNote"></span></small>
+    <small>Version 1.46 · The Final Night Update<span id="ownerNote"></span></small>
   </div>
 </div>
 
@@ -1020,7 +1029,7 @@ function updFinal(){const fin=local.mode==='game'&&S&&S.n===8&&S.fk;const now=pe
 
 // ================= real items you pick up and put down (the host keeps track of every one) =================
 const TRAY={x:-1,z:-6,y:1.08};   // the order tray on the counter, next to the register
-const SURF=[{x1:-8,z1:-6.3,x2:4,z2:-5.7,top:1.06},{x1:4.2,z1:16.45,x2:6.4,z2:17.4,top:.8},{x1:-5.2,z1:16.3,x2:-3.6,z2:17.2,top:1}];
+const SURF=[{x1:-8.4,z1:-5.15,x2:-7.2,z2:-3.65,top:1.0},{x1:-8,z1:-6.3,x2:4,z2:-5.7,top:1.06},{x1:4.2,z1:16.45,x2:6.4,z2:17.4,top:.8},{x1:-5.2,z1:16.3,x2:-3.6,z2:17.2,top:1}];
 ST.forEach(s=>SURF.push(s.rot?{x1:s.x-.4,z1:s.z-.6,x2:s.x+.4,z2:s.z+.6,top:.93}:{x1:s.x-.6,z1:s.z-.4,x2:s.x+.6,z2:s.z+.4,top:.93}));
 [-9.5,-13,-16.5].forEach(z=>[-5.6,5.6].forEach(x=>SURF.push({x1:x-.5,z1:z-.5,x2:x+.5,z2:z+.5,top:.78})));
 function surfaceY(x,z,y){let best=.03;for(const s of SURF)if(x>s.x1&&x<s.x2&&z>s.z1&&z<s.z2&&y>s.top-.3&&s.top>best)best=s.top;return best}
@@ -3243,6 +3252,7 @@ async function vcAuto(){try{if(ld('mrbun-vc',0)&&navigator.permissions){const st
 $('vcBtn').onclick=()=>{vcEnable().then(ok=>{if(!ok)$('vrNote').textContent='Your microphone is blocked. Allow it in the browser settings for this site.'})};
 $('play').onclick=()=>{sfx.init();vcAuto();local.xr=false;if(TOUCH)try{document.documentElement.requestFullscreen?.().catch(()=>{});screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}$('menu').classList.add('hide');openMenu()};
 const vrBtn=$('vr');
+window.__mrbunLoaded=1;window.__mrbunV=(document.querySelector('small')||{}).textContent||'';
 // VR check: Quest browsers sometimes answer "no" for a moment, so ask a few times, and never leave a Quest player stuck without a button
 const onQuest=/OculusBrowser|Quest|Pacific/i.test(navigator.userAgent),inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(),SITE='https://theonlymrfishy1.github.io/mr.buns-horror/';
 const vrWhy=()=>inFrame?'VR can\'t start inside this window. Open the game directly in the Meta Quest Browser: '+SITE:!window.isSecureContext?'VR needs the https link: '+SITE:!navigator.xr?(onQuest?'This browser has VR turned off. Open the game in the Meta Quest Browser app (not inside another app like Discord). In the browser: Settings > Site permissions > Virtual reality: Allow.':'No VR headset found. On a Quest, open '+SITE+' in the Meta Quest Browser.'):(onQuest?'Your headset didn\'t answer yet. Press "Try entering VR". If it fails: close other VR apps, restart the Meta Quest Browser, and make sure VR is allowed for this site.':'No VR headset found here. Play on phone or computer, or open this page on a Quest.');
